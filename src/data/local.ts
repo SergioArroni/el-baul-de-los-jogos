@@ -1,4 +1,5 @@
-import { normalizeGamePlace, seedGames, withDefaultPlaces } from '../domain/seed';
+import { INITIAL_PLACES, normalizeGamePlace, OWN_PLACES, seedGames, withDefaultPlaces } from '../domain/seed';
+import { demoMode } from './client';
 import type { Friend, Game, Group, Place } from '../domain/types';
 
 // Browser copy of the collection: used in local mode and as an offline cache.
@@ -25,10 +26,11 @@ function read<T>(key: string): T | null {
 export function loadLocal(): Collection {
   const games = read<Game[]>(KEYS.games);
   return {
-    games: (Array.isArray(games) ? games : seedGames()).map(normalizeGamePlace),
+    // An account starts empty: each person's list is their own. The example games are the demo's.
+    games: (Array.isArray(games) ? games : demoMode ? seedGames() : []).map(normalizeGamePlace),
     groups: read<Group[]>(KEYS.groups) ?? [],
     friends: read<Friend[]>(KEYS.friends) ?? [],
-    places: withDefaultPlaces(read<Place[]>(KEYS.places) ?? []),
+    places: withDefaultPlaces(read<Place[]>(KEYS.places) ?? [], demoMode ? INITIAL_PLACES : OWN_PLACES),
   };
 }
 

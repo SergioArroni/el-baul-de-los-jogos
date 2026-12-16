@@ -1,6 +1,8 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
+  import { downloadBackup } from '../data/backup-file';
+  import { keepPlaces } from '../domain/lists';
   import { nameKey } from '../domain/text';
   import type { Place } from '../domain/types';
   import { app, uid } from '../stores/app.svelte';
@@ -41,6 +43,29 @@
     });
     if (ok) app.deletePlace(place.id);
   }
+
+  // Each person's list is their own now: the games kept in other people's houses belong in
+  // those people's lists. This takes them out of yours, after saving a copy.
+  let mine = $state<string[]>([]);
+  let keepStatus = $state('');
+  const leaving = $derived(keepPlaces(app.games, app.places, mine).removed);
+
+  async function keepMine() {
+    keepStatus = '';
+    if (!mine.length) return void (keepStatus = 'Marca al menos un lugar que sea tuyo.');
+    const others = app.places.filter(place => !mine.includes(place.id)).map(place => place.name);
+    const ok = await askConfirm({
+      title: '¿Quedarte solo con tus juegos?',
+      text: `${leaving.length === 1 ? 'Sale 1 juego' : `Salen ${leaving.length} juegos`} de tu lista y se ${others.length === 1 ? 'quita el lugar' : 'quitan los lugares'} ${others.join(', ')}. Antes se descarga una copia de seguridad con todo, por si quieres recuperarlo. Las partidas jugadas no se tocan.`,
+      confirmLabel: 'Quedarme con los míos', danger: true,
+    });
+    if (!ok) return;
+    downloadBackup(app.collection, 'el-baul-antes-de-listas-personales.json');
+    const count = leaving.length;
+    app.keepOnlyPlaces(mine);
+    mine = [];
+    keepStatus = `Hecho: ${count === 1 ? 'ha salido 1 juego' : `han salido ${count} juegos`} de tu lista. La copia está en tus descargas.`;
+  }
 </script>
 
 <section class="panel active">
@@ -64,6 +89,23 @@
       </tbody>
     </table>
   </div>
+  {#if app.places.length > 1 || keepStatus}
+    <div class="card" style="margin-top:16px">
+      <h3>Listas personales</h3>
+      <p class="details">Ahora cada persona tiene su propia lista, y los juegos de un amigo aparecen como «Casa de…» cuando os añadís el uno al otro. Si aquí guardabas juegos que están en casas de otras personas, marca los lugares que son tuyos y quédate solo con esos.</p>
+      {#if app.places.length > 1}
+        <fieldset class="mine-places">
+          <legend>¿Qué lugares son tuyos?</legend>
+          {#each app.places as place (place.id)}
+            <label><input type="checkbox" value={place.id} bind:group={mine} /> {place.name}</label>
+          {/each}
+        </fieldset>
+        {#if mine.length}<p class="details">{leaving.length === 1 ? 'Saldría 1 juego' : `Saldrían ${leaving.length} juegos`} de tu lista{leaving.length ? ': ' + leaving.slice(0, 6).map(game => game.name).join(', ') + (leaving.length > 6 ? '…' : '') : ''}.</p>{/if}
+        <button type="button" class="btn secondary" onclick={keepMine}>Quedarme solo con mis juegos</button>
+      {/if}
+      <p class="notice" role="status">{keepStatus}</p>
+    </div>
+  {/if}
 </section>
 
 <Modal {open} title="Añadir lugar" onclose={() => (open = false)}>
@@ -76,4 +118,7 @@
 
 <style>
   .place-actions { width: 1%; text-align: right; white-space: nowrap; }
+  .mine-places { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; padding: 0; border: 0; }
+  .mine-places legend { margin-bottom: 6px; font-weight: 600; }
+  .mine-places label { display: inline-flex; align-items: center; gap: 6px; }
 </style>

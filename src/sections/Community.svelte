@@ -130,7 +130,10 @@
           <div class="person"><Avatar userId={friend.userId} name={friend.name} /><h3>{friend.name}</h3></div>
           <p>En {groupCount(friend) === 1 ? '1 grupo' : groupCount(friend) + ' grupos'}</p>
           {#if friend.userId}
-            <div class="tags"><span class="tag green">✓ {nameKey(friend.name) === nameKey(friend.nickname) ? 'Usa la app' : '@' + friend.nickname}</span></div>
+            <div class="tags">
+              <span class="tag green">✓ {nameKey(friend.name) === nameKey(friend.nickname) ? 'Usa la app' : '@' + friend.nickname}</span>
+              {#if app.friendGames.has(friend.userId)}<span class="tag green">Compartís listas</span>{:else if app.user}<span class="tag" title="Sus juegos se sumarán a los tuyos cuando te añada como amigo y ninguno tenga la colección en privado.">Aún no compartís listas</span>{/if}
+            </div>
           {:else if friend.invite || friend.email}
             <div class="tags"><span class="tag">Invitación pendiente</span></div>
           {/if}

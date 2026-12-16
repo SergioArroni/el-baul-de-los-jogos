@@ -17,6 +17,9 @@ export const supabase: SupabaseClient | null =
 /** `?local=1` keeps everything in this browser without signing in. */
 export const localMode = new URLSearchParams(location.search).get('local') === '1';
 
+/** Without an account the app is a demo: it starts with the example games and places. */
+export const demoMode = !supabase || localMode;
+
 export const ADMIN_EMAIL = 'sergioadgi38@gmail.com';
 
 export function requireClient(): SupabaseClient {

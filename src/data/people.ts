@@ -72,3 +72,26 @@ export async function loadPersonStats(userId: string): Promise<PersonGameStat[] 
     rating: row.rating == null ? null : Number(row.rating),
   }));
 }
+
+/**
+ * The games of the friends who share lists with you: of the accounts you added, the ones
+ * that added you back. Supabase leaves out anyone who keeps the collection private.
+ */
+export async function loadFriendGames(viewerId: string, friendIds: string[]): Promise<Map<string, Game[]>> {
+  const lists = new Map<string, Game[]>();
+  if (!friendIds.length) return lists;
+  const db = requireClient();
+  const links = await db.from('friend_links').select('owner_id').eq('friend_id', viewerId).in('owner_id', friendIds);
+  if (links.error) throw links.error;
+  const addedMe = links.data.map(row => row.owner_id as string);
+  if (!addedMe.length) return lists;
+  // Someone who keeps the collection private isn't sharing (before sql/profiles-privacy.sql nobody could).
+  const hidden = await db.from('profiles').select('user_id').in('user_id', addedMe).eq('collection_visibility', 'private');
+  const mutual = addedMe.filter(id => !hidden.data?.some(row => row.user_id === id));
+  if (!mutual.length) return lists;
+  const { data, error } = await db.from('games').select('user_id,data').in('user_id', mutual);
+  if (error) throw error;
+  for (const id of mutual) lists.set(id, []);
+  for (const row of data) lists.get(row.user_id)?.push(normalizeGamePlace(row.data as StoredGame));
+  return lists;
+}

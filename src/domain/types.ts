@@ -15,6 +15,8 @@ export interface Game {
   notes: string;
   /** Expansions you own, by name (src/domain/expansions.ts). */
   expansions?: string[];
+  /** Set on games that come from a friend's list (src/domain/lists.ts); never saved. */
+  _ownerId?: string;
 }
 
 export interface Place {

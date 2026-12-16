@@ -5,6 +5,7 @@
   import GameCover from '../components/GameCover.svelte';
   import { loadSimilarTaste } from '../data/crowd';
   import { groupMembers, playGroupKey } from '../domain/groups';
+  import { poolGames } from '../domain/lists';
   import { CROWD_LOVES, recommend, type CrowdPick, type Recommendation } from '../domain/recommend';
   import { playStats } from '../domain/stats';
   import { learnTaste } from '../domain/taste';
@@ -54,7 +55,9 @@
     const taste = app.plays.length ? learnTaste(groupPlays, app.games, people.size ? people : null) : undefined;
     // An emptied field means "any number of people".
     const count = Number(players) || 0;
-    results = { list: recommend(app.games, { players: count, group, groupGames, mood, weight, duration, place, taste, today: localToday(), crowd: crowdPicks }), players: count, group };
+    // With a group, what its members have; without one, your games and those of every friend who shares.
+    const available = group ? poolGames(app.games, app.friendLists.filter(list => members.some(member => member.userId === list.userId))) : app.pool;
+    results = { list: recommend(available, { players: count, group, groupGames, mood, weight, duration, place, taste, today: localToday(), crowd: crowdPicks }), players: count, group };
   }
 </script>
 
@@ -95,7 +98,7 @@
         <label for="recPlace">¿Dónde vais a jugar?</label>
         <select id="recPlace" bind:value={place}>
           <option value="">Cualquier lugar</option>
-          {#each app.places as p (p.id)}<option value={p.name}>{p.name}</option>{/each}
+          {#each app.placeNames as name (name)}<option>{name}</option>{/each}
         </select>
       </div>
     </div>
@@ -146,6 +149,7 @@
 
 <GameDetail
   game={detail}
+  readonly={!!detail?._ownerId}
   onclose={() => (detail = null)}
   onedit={game => { detail = null; onedit(game.id); }}
   onplay={game => { detail = null; onplay(game.name); }}

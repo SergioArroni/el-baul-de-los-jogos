@@ -3,9 +3,10 @@ import { gameArt } from '../../src/domain/art';
 import { buildShelves, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
 import { groupKey, groupMembers, groupWithMembers, playGroupKey, splitGroupKey } from '../../src/domain/groups';
 import { maxPlayers, playerRange, supports } from '../../src/domain/players';
+import { houseOf, keepPlaces, poolGames } from '../../src/domain/lists';
 import { recommend } from '../../src/domain/recommend';
 import { signedOutPage } from '../../src/domain/routes';
-import { needsPlaceMigration, normalizeGamePlace, seedGames, withDefaultPlaces } from '../../src/domain/seed';
+import { needsPlaceMigration, normalizeGamePlace, OWN_PLACES, seedGames, withDefaultPlaces } from '../../src/domain/seed';
 import { median, playStats, realDuration } from '../../src/domain/stats';
 import { diffRows, snapshotOf } from '../../src/domain/sync';
 import { learnTaste, monthsBetween } from '../../src/domain/taste';
@@ -288,5 +289,39 @@ describe('repeats and open player counts', () => {
     expect(supports({ players: '4+' }, 9)).toBe(true);
     expect(supports({ players: '2' }, 5)).toBe(false);
     expect(supports({ players: '2–4' }, 5)).toBe(false);
+  });
+});
+
+describe('personal lists', () => {
+  const mine = [game({ id: 'a', name: 'Catan', locations: ['Mi casa'] }), game({ id: 'b', name: 'Azul', locations: ['Mi casa'] })];
+  const enzo = { userId: 'u-enzo', name: 'Enzo', games: [game({ id: 'a', name: 'Scythe', locations: ['Su salón'] }), game({ id: 'z', name: ' catan ', locations: [] })] };
+
+  it('adds a friend\'s games as "Casa de …", merging the ones you both have', () => {
+    const pool = poolGames(mine, [enzo]);
+    expect(pool.map(g => g.name)).toEqual(['Catan', 'Azul', 'Scythe']);
+    expect(pool[0].locations).toEqual(['Mi casa', houseOf('Enzo')]);
+    expect(pool[0]._ownerId).toBeUndefined();
+    // Their game: read-only, only at their house, and with an id that can't clash with yours.
+    expect(pool[2]).toMatchObject({ id: 'u-enzo:a', locations: ['Casa de Enzo'], _ownerId: 'u-enzo' });
+    // Your own list is left as it was.
+    expect(mine[0].locations).toEqual(['Mi casa']);
+  });
+
+  it('keeps only your places: games that were only elsewhere leave, the rest forget the other places', () => {
+    const places = [{ id: 'p1', name: 'Casa Sergio' }, { id: 'p2', name: 'Casa Enzo' }];
+    const games = [
+      game({ id: '1', name: 'Mío', locations: ['Casa Sergio'] }),
+      game({ id: '2', name: 'De Enzo', locations: ['Casa Enzo'] }),
+      game({ id: '3', name: 'En las dos', locations: ['Casa Sergio', 'Casa Enzo'] }),
+      game({ id: '4', name: 'Sin lugar', locations: [] }),
+    ];
+    const kept = keepPlaces(games, places, ['p1']);
+    expect(kept.places.map(p => p.name)).toEqual(['Casa Sergio']);
+    expect(kept.games.map(g => [g.name, g.locations])).toEqual([['Mío', ['Casa Sergio']], ['En las dos', ['Casa Sergio']], ['Sin lugar', []]]);
+    expect(kept.removed.map(g => g.name)).toEqual(['De Enzo']);
+  });
+
+  it('starts an account with its own house, not with the demo\'s places', () => {
+    expect(withDefaultPlaces([], OWN_PLACES).map(p => p.name)).toEqual(['Mi casa']);
   });
 });

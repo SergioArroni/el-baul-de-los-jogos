@@ -80,5 +80,8 @@ export const seedGames = (): Game[] =>
  * The starting places for a collection that has none yet. Once there are places they are
  * left alone: a default one that was deleted must not come back.
  */
-export const withDefaultPlaces = (places: Place[]): Place[] =>
-  places.length ? [...places] : INITIAL_PLACES.map(place => ({ ...place }));
+export const withDefaultPlaces = (places: Place[], initial: Place[] = INITIAL_PLACES): Place[] =>
+  (places.length ? places : initial).map(place => ({ ...place }));
+
+/** What an account starts with: its own house. The group's places above are only for the demo. */
+export const OWN_PLACES: Place[] = [{ id: 'place-home', name: 'Mi casa' }];

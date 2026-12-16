@@ -52,7 +52,7 @@
     if (play?.group_key && !options.some(o => o.key === playGroupKey(play))) options.push({ key: playGroupKey(play), name: play.group_name ?? 'Otro grupo' });
     return options;
   });
-  const placeNames = $derived(play?.place && !app.places.some(p => p.name === play.place) ? [...app.places.map(p => p.name), play.place] : app.places.map(p => p.name));
+  const placeNames = $derived(play?.place && !app.placeNames.includes(play.place) ? [...app.placeNames, play.place] : app.placeNames);
 
   function candidates(groupKeyValue: string): Candidate[] {
     const list: Candidate[] = [candidateOf(app.nickname || app.user?.email || 'Yo', me)];
@@ -168,7 +168,7 @@
       <div class="field">
         <label for="playGame">Juego *</label>
         <input id="playGame" list="playGameList" required maxlength="120" autocomplete="off" placeholder="Ej. Carcassonne" bind:value={form.game} />
-        <datalist id="playGameList">{#each app.games as g (g.id)}<option value={g.name}></option>{/each}</datalist>
+        <datalist id="playGameList">{#each app.pool as g (g.id)}<option value={g.name}></option>{/each}</datalist>
       </div>
       <div class="field"><label for="playDate">Fecha *</label><input id="playDate" type="date" required bind:value={form.date} /></div>
       <div class="field"><label for="playMinutes">¿Cuánto duró? (min){play ? '' : ' *'}</label><input id="playMinutes" type="number" min="1" max="1440" inputmode="numeric" placeholder="Ej. 45" bind:value={form.minutes} /></div>

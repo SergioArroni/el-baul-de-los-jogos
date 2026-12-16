@@ -3,12 +3,14 @@ import { SvelteMap } from 'svelte/reactivity';
 import { ADMIN_EMAIL, localMode, supabase } from '../data/client';
 import { CloudSync } from '../data/collection';
 import { clearLocal, loadLocal, localSetting, OWNER_KEY, saveLocal, type Collection } from '../data/local';
+import { loadFriendGames } from '../data/people';
 import { loadPlays } from '../data/plays';
 import { loadProfile, type Privacy } from '../data/profile';
 import { loadFriendRequests, loadPeople, lookupAccounts, syncFriendLinks } from '../data/social';
 import { loadWishlist } from '../data/wishlist';
 import { isNative } from '../platform/native';
 import { groupKey } from '../domain/groups';
+import { houseOf, keepPlaces, poolGames, type FriendList } from '../domain/lists';
 import { signedOutPage } from '../domain/routes';
 import { playStats } from '../domain/stats';
 import { nameKey } from '../domain/text';
@@ -48,6 +50,8 @@ class AppStore {
   votes = $state<WishlistVote[]>([]);
   friendRequests = $state<FriendRequest[]>([]);
   people = new SvelteMap<string, Person>();
+  /** Games of the friends who share lists with you (mutual friends), by account. */
+  friendGames = $state<Map<string, Game[]>>(new Map());
 
   nickname = $state('');
   avatarUrl = $state('');
@@ -57,6 +61,15 @@ class AppStore {
   stats = $derived(playStats(this.plays));
   isAdmin = $derived(
     !!this.user && this.user.email?.toLowerCase() === ADMIN_EMAIL && this.user.app_metadata?.ludoteca_admin === true);
+  /** One list per friend who shares with you, under the name you gave them. */
+  friendLists = $derived<FriendList[]>(this.friends.flatMap(friend => {
+    const games = friend.userId ? this.friendGames.get(friend.userId) : undefined;
+    return games ? [{ userId: friend.userId!, name: friend.name, games }] : [];
+  }));
+  /** Your games plus your friends' ones: what there is to choose from when you get together. */
+  pool = $derived(poolGames(this.games, this.friendLists));
+  /** Where a game can be: your places and your friends' houses. */
+  placeNames = $derived([...this.places.map(place => place.name), ...this.friendLists.map(list => houseOf(list.name))]);
   pendingRequests = $derived(this.friendRequests.filter(r => !this.friends.some(f => f.userId === r.owner_id)));
 
   private cloud: CloudSync | null = null;
@@ -159,6 +172,7 @@ class AppStore {
         if (friendsChanged) {
           await syncFriendLinks(user.id, this.friends.map(f => f.userId ?? ''))
             .catch(error => console.warn('No se pudieron avisar los nuevos amigos:', error.message));
+          await this.loadFriendLists();
         }
         this.syncStatus = 'Sincronizado';
       })
@@ -198,6 +212,7 @@ class AppStore {
       this.plays = plays.value.plays;
       this.playsMissing = plays.value.missing;
     } else console.error(plays.reason);
+    await this.loadFriendLists();
     await this.loadPeople([
       ...this.friends.map(f => f.userId),
       ...this.plays.flatMap(p => p.play_players.map(x => x.user_id)),
@@ -205,6 +220,17 @@ class AppStore {
       ...this.friendRequests.map(r => r.owner_id),
       ...this.groups.flatMap(g => [g._ownerId, ...(g.members ?? []).map(m => m.userId)]),
     ]);
+  }
+
+  /** Friends' lists only count while you share yours: with a private collection nobody is sharing. */
+  async loadFriendLists(): Promise<void> {
+    if (!this.user) return;
+    const ids = [...new Set(this.friends.map(f => f.userId).filter((id): id is string => !!id))];
+    try {
+      this.friendGames = this.privacy?.collection === 'private' ? new Map() : await loadFriendGames(this.user.id, ids);
+    } catch (error) {
+      console.warn('No se pudieron cargar las listas de tus amigos:', error);
+    }
   }
 
   async loadPeople(ids: (string | null | undefined)[]): Promise<void> {
@@ -316,6 +342,14 @@ class AppStore {
     this.places = this.places.filter(p => p.id !== id);
     this.games = this.games.map(game =>
       game.locations.includes(place.name) ? { ...game, locations: game.locations.filter(name => name !== place.name) } : game);
+    this.save();
+  }
+
+  /** Keeps only your own places; the games that were only in other people's houses leave your list. */
+  keepOnlyPlaces(placeIds: string[]): void {
+    const kept = keepPlaces(this.games, this.places, placeIds);
+    this.games = kept.games;
+    this.places = kept.places;
     this.save();
   }
 

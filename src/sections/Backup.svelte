@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { normalizeGamePlace, withDefaultPlaces } from '../domain/seed';
+  import { downloadBackup } from '../data/backup-file';
+  import { normalizeGamePlace, OWN_PLACES, withDefaultPlaces } from '../domain/seed';
   import { withoutRepeats } from '../domain/text';
   import type { Game, Place } from '../domain/types';
   import { app } from '../stores/app.svelte';
@@ -8,15 +9,7 @@
   let file = $state<FileList | null>(null);
   let status = $state('');
 
-  function exportBackup() {
-    const { games, groups, friends, places } = app.collection;
-    const blob = new Blob([JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), games, groups: groups.filter(g => !g._shared), friends, places }, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'el-baul-de-los-jogos-backup.json';
-    link.click();
-    URL.revokeObjectURL(link.href);
-  }
+  const exportBackup = () => downloadBackup(app.collection);
 
   async function importBackup() {
     const chosen = file?.[0];
@@ -30,7 +23,7 @@
         games: withoutRepeats<Game>(data.games.map(normalizeGamePlace)),
         groups: data.groups.filter((g: { _shared?: boolean }) => !g._shared),
         friends: Array.isArray(data.friends) ? data.friends : [],
-        places: withDefaultPlaces(withoutRepeats<Place>(Array.isArray(data.places) ? data.places : [])),
+        places: withDefaultPlaces(withoutRepeats<Place>(Array.isArray(data.places) ? data.places : []), OWN_PLACES),
       });
       status = 'Copia importada correctamente.';
     } catch {

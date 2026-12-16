@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { groupWithMembers } from '../domain/groups';
-import { needsPlaceMigration, normalizeGamePlace, withDefaultPlaces } from '../domain/seed';
+import { needsPlaceMigration, normalizeGamePlace, OWN_PLACES, withDefaultPlaces } from '../domain/seed';
 import { diffRows, snapshotOf, type Snapshot } from '../domain/sync';
 import type { Group } from '../domain/types';
 import { requireClient } from './client';
@@ -59,7 +59,7 @@ export class CloudSync {
     };
     const empty = TABLES.every(table => raw[table].length === 0);
     const normalized = raw.games.map(normalizeGamePlace);
-    const placesWithDefaults = withDefaultPlaces(raw.places);
+    const placesWithDefaults = withDefaultPlaces(raw.places, OWN_PLACES);
     const migrated = !empty && (
       normalized.some((game, i) => needsPlaceMigration(raw.games[i], game)) || placesWithDefaults.length !== raw.places.length);
 

@@ -314,3 +314,31 @@ test('selecting text and letting go outside a dialog does not close it; a click 
   await page.mouse.click(4, 4);
   await expect(form).toBeHidden();
 });
+
+test('keeping only your own places takes the other houses\' games out, after downloading a copy', async ({ page }) => {
+  // One game lives only at Enzo's and another at both houses.
+  await page.getByRole('button', { name: 'Añadir juego' }).click();
+  await page.getByLabel('Nombre *').fill('Juego de Enzo');
+  await page.getByRole('button', { name: 'Guardar juego' }).click();
+  await page.evaluate(() => {
+    const games = JSON.parse(localStorage.getItem('ludoteca_games')!);
+    games.find((g: { name: string }) => g.name === 'Juego de Enzo').locations = ['Casa Enzo'];
+    games.find((g: { name: string }) => g.name === 'Scythe').locations = ['Casa Sergio', 'Casa Enzo'];
+    localStorage.setItem('ludoteca_games', JSON.stringify(games));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Gestionar lugares' }).click();
+  await page.getByLabel('Casa Sergio', { exact: true }).check();
+  await expect(page.getByText(/Saldría 1 juego de tu lista: Juego de Enzo/)).toBeVisible();
+  await page.getByRole('button', { name: 'Quedarme solo con mis juegos' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('dialog', { name: '¿Quedarte solo con tus juegos?' }).getByRole('button', { name: 'Quedarme con los míos' }).click();
+  expect((await download).suggestedFilename()).toBe('el-baul-antes-de-listas-personales.json');
+  await expect(page.getByRole('status').filter({ hasText: 'ha salido 1 juego' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Casa Enzo' })).toHaveCount(0);
+  await page.getByRole('navigation').getByRole('button', { name: 'Catálogo' }).click();
+  await expect(covers(page)).toHaveCount(42);
+  await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
+  await expect(page.getByRole('dialog')).toContainText('Casa Sergio');
+  await expect(page.getByRole('dialog')).not.toContainText('Casa Enzo');
+});

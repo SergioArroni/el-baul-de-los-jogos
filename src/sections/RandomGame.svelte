@@ -16,7 +16,7 @@
   let status = $state('');
   let stage: HTMLElement;
 
-  const pool = $derived(randomCandidates(app.games, { place, players: Number(players) || 0, maxMinutes: Number(maxMinutes) || 0 }));
+  const pool = $derived(randomCandidates(app.pool, { place, players: Number(players) || 0, maxMinutes: Number(maxMinutes) || 0 }));
   // Like a shuffled deck: no repeats until every game that fits has come out.
   const seen = new Set<string>();
   $effect(() => {
@@ -42,7 +42,7 @@
       <label for="randomPlace">¿Dónde estáis?</label>
       <select id="randomPlace" bind:value={place}>
         <option value="">En cualquier sitio</option>
-        {#each app.places as option (option.id)}<option value={option.name}>{option.name}</option>{/each}
+        {#each app.placeNames as name (name)}<option>{name}</option>{/each}
       </select>
     </div>
     <div class="field"><label for="randomPlayers">¿Cuántos sois?</label><input id="randomPlayers" type="number" min="0" max="30" placeholder="Da igual" bind:value={players} /></div>

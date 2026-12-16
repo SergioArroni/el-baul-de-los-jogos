@@ -3,7 +3,13 @@ import { expect, test } from '@playwright/test';
 import { resetData, sql } from '../stack/stack.mjs';
 import { openAs, users, waitSynced } from './helpers';
 
-test.beforeAll(() => resetData());
+// Accounts start empty now, so this one gets two games to work with.
+test.beforeAll(() => {
+  resetData();
+  sql(`insert into public.games(user_id, app_id, data) values
+    ('${users.c.id}', 't1', '{"id":"t1","name":"Trio","players":"3–6","types":["Cartas"],"weight":1,"duration":15,"locations":[],"notes":""}'),
+    ('${users.c.id}', 'm1', '{"id":"m1","name":"Munchkin","players":"3–6","types":["Cartas"],"weight":2,"duration":60,"locations":[],"notes":""}');`, { admin: true });
+});
 
 test('two devices editing at once keep each other’s changes', async ({ browser }) => {
   const first = await openAs(browser, 'c');
@@ -29,9 +35,7 @@ test('two devices editing at once keep each other’s changes', async ({ browser
   await waitSynced(first);
 
   const names = sql(`select data->>'name' from public.games where user_id = '${users.c.id}' order by 1;`).trim().split('\n');
-  expect(names).not.toContain('Trio');
-  expect(names).toContain('Azul');
-  expect(names).toHaveLength(42);
+  expect(names).toEqual(['Azul', 'Munchkin']);
   const notes = sql(`select data->>'notes' from public.games where user_id = '${users.c.id}' and data->>'name' = 'Munchkin';`).trim();
   expect(notes).toBe('Editado en el dispositivo 1');
 });

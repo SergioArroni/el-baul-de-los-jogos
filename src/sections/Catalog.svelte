@@ -21,7 +21,9 @@
   let editing = $state<{ open: boolean; game?: Game }>({ open: false });
 
   const filtering = $derived(!noFilters(filters));
-  const results = $derived(filtering ? filterGames(app.games, filters) : []);
+  // Your own list, unless the place asked for is a friend's house.
+  const atFriends = $derived(!!filters.place && !app.places.some(place => place.name === filters.place));
+  const results = $derived(filtering ? filterGames(atFriends ? app.pool : app.games, filters) : []);
   const shelves = $derived(filtering ? [] : buildShelves(app.games, app.stats.games, app.plays.length > 0));
   const types = $derived.by(() => {
     const list = topTypes(app.games);
@@ -85,6 +87,10 @@
     <div class="overview-item"><strong>{app.groups.length}</strong><span>grupos</span></div>
     <span class="overview-divider"></span>
     <div class="overview-item"><strong>{app.places.length}</strong><span>lugares</span></div>
+    {#if app.friendLists.length}
+      <span class="overview-divider"></span>
+      <div class="overview-item"><strong>{app.friendLists.length}</strong><span>{app.friendLists.length === 1 ? 'amigo comparte su lista' : 'amigos comparten su lista'}</span></div>
+    {/if}
     <span class="overview-spacer"></span>
     <button class="btn ghost small" type="button" onclick={() => navigate('places')}>Gestionar lugares</button>
   </div>
@@ -99,7 +105,7 @@
     </select>
     <select aria-label="Filtrar lugar" bind:value={filters.place}>
       <option value="">Todos los lugares</option>
-      {#each app.places as place (place.id)}<option value={place.name}>{place.name}</option>{/each}
+      {#each app.placeNames as name (name)}<option>{name}</option>{/each}
     </select>
   </div>
 
@@ -162,6 +168,7 @@
 
 <GameDetail
   game={detail}
+  readonly={!!detail?._ownerId}
   onclose={() => (detail = null)}
   onedit={game => { detail = null; editing = { open: true, game }; }}
   ondelete={remove}
