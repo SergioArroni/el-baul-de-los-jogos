@@ -11,6 +11,12 @@ Al terminarla, se borra de aquí.
 - **Reglas de 7 juegos** sin explicación fiable: Game Off, ¿Alguien ha probado este juego?,
   La Vacuna Española, El Cubilete, el juego de beber, Codex y Brink.
 - **Correos con Gmail en Supabase** (`docs/CORREO.md`): el servidor de pruebas de Supabase solo envía 2 correos por hora.
+- **Ejecutar `sql/harden-policies.sql`** en Supabase (después de `play-expansions.sql`): cierra tres permisos de más
+  (falsear «te ha añadido», quedarse con un grupo compartido, poner notas a otros). Probado en local.
+- **Repaso de bugs del 2026-12-16, por decidir:** que los cambios hechos sin conexión no se pierdan al reabrir la app;
+  que el conector de Claude/ChatGPT sea de solo lectura de verdad (hoy lo promete la pantalla, no la base de datos);
+  límites de la búsqueda de amigos por correo y del acceso por apodo; renombrar un juego no arrastra sus partidas;
+  caché del catálogo BGG (no refresca y deja de preguntar a BGG con 8 coincidencias); borrado de cuenta en una sola transacción.
 - **Catálogo BGG**: programado; falta registrar la app en BGG, el token y `sql/catalog.sql` (`docs/BGG.md`).
 
 ## Publicar en Google Play (acordado el 2026-10-25; sin monetizar de momento)
