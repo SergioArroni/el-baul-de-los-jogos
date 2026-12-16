@@ -37,6 +37,8 @@
   const fallbackId = 'modal-' + Math.random().toString(36).slice(2, 8);
   const id = $derived(labelId ?? fallbackId);
   let backdrop = $state<HTMLDivElement>();
+  // A drag that starts inside the dialog (selecting text) and ends on the backdrop must not close it.
+  let pressedBackdrop = false;
 
   /** With one dialog on top of another (a confirmation over a form), keys only reach the top one. */
   const onTop = () => !!backdrop && [...document.querySelectorAll('.modal.open')].at(-1) === backdrop;
@@ -87,7 +89,8 @@
 {#if open}
   <!-- Clicking the dimmed backdrop closes the dialog; Escape does the same from the keyboard. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="modal open" bind:this={backdrop} onclick={event => { if (event.target === event.currentTarget) onclose(); }}>
+  <div class="modal open" bind:this={backdrop} onpointerdown={event => (pressedBackdrop = event.target === event.currentTarget)}
+    onclick={event => { if (event.target === event.currentTarget && pressedBackdrop) onclose(); }}>
     <div class="dialog {dialogClass}" use:cardEnter use:dialogFocus role="dialog" aria-modal="true" aria-labelledby={id} tabindex="-1">
       {#if header}
         {@render header()}

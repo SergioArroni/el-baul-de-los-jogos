@@ -17,7 +17,7 @@
   const url = $derived(src ?? (userId && userId === app.user?.id ? app.avatarUrl : person?.avatarUrl ?? ''));
   const initial = $derived((person?.nickname || name || '?').trim().charAt(0).toLocaleUpperCase('es') || '?');
   let failedUrl = $state('');
-  const showImage = $derived(url !== failedUrl && /^(https:\/\/|blob:|data:image\/webp;base64,)/i.test(url));
+  const showImage = $derived(url !== failedUrl && /^(https:\/\/|blob:|data:image\/(webp|png|jpeg);base64,)/i.test(url));
 </script>
 
 <span class="avatar {size} {className}" aria-hidden="true">

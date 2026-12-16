@@ -27,13 +27,14 @@
     status = 'Cargando…';
     try {
       const rows = await loadGroupShares(app.user!.id, target.id);
+      if (target !== group) return;
       shares = rows;
       const fresh = !rows.length;
       selected = linked.filter(f => rows.some(r => r.member_id === f.userId) || (fresh && target.friendIds.includes(f.id))).map(f => f.userId!);
       keptEmails = rows.filter(r => !r.member_id).map(r => r.id);
       status = fresh && selected.length ? 'Hemos marcado los miembros del grupo que tienen cuenta.' : '';
     } catch (error) {
-      status = (error as Error).message;
+      if (target === group) status = (error as Error).message;
     }
   }
 

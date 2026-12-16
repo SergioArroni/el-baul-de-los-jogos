@@ -9,7 +9,7 @@ import { needsPlaceMigration, normalizeGamePlace, seedGames, withDefaultPlaces }
 import { median, playStats, realDuration } from '../../src/domain/stats';
 import { diffRows, snapshotOf } from '../../src/domain/sync';
 import { learnTaste, monthsBetween } from '../../src/domain/taste';
-import { isValidNickname, localToday, nameKey, nicknameSuggestion, safeHttpUrl, withSuffix } from '../../src/domain/text';
+import { isValidNickname, localToday, nameKey, nicknameSuggestion, safeHttpUrl, withoutRepeats, withSuffix } from '../../src/domain/text';
 import type { Friend, Game, Group, Play } from '../../src/domain/types';
 
 const game = (over: Partial<Game> = {}): Game => ({
@@ -273,5 +273,20 @@ describe('collaborative filtering', () => {
     expect(result[0].game.name).toBe('Spirit Island');
     expect(result[0].reasons[0]).toBe('A gente con tus gustos le encanta (★ 8,4)');
     expect(result.at(-1)?.game.name).toBe('Uno');
+  });
+});
+
+describe('repeats and open player counts', () => {
+  it('keeps only the first of two imported rows with the same id or name', () => {
+    const rows = [{ id: 'a', name: 'Catan' }, { id: 'b', name: ' catan ' }, { id: 'a', name: 'Otro' }, { id: 'c', name: 'Azul' }];
+    expect(withoutRepeats(rows).map(row => row.id)).toEqual(['a', 'c']);
+  });
+
+  it('reads "2–?" and "4+" as having no maximum', () => {
+    expect(supports({ players: '2–?' }, 5)).toBe(true);
+    expect(supports({ players: '4+' }, 3)).toBe(false);
+    expect(supports({ players: '4+' }, 9)).toBe(true);
+    expect(supports({ players: '2' }, 5)).toBe(false);
+    expect(supports({ players: '2–4' }, 5)).toBe(false);
   });
 });

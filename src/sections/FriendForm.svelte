@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import Modal from '../components/Modal.svelte';
   import { lookupAccounts } from '../data/social';
-  import { isNative, shareLink, tap } from '../platform/native';
+  import { isNative, shareLink, tap, WEB_ORIGIN } from '../platform/native';
   import { isValidNickname, nameKey, nicknameSuggestion, withSuffix } from '../domain/text';
   import type { Friend } from '../domain/types';
   import { app, uid } from '../stores/app.svelte';
@@ -22,7 +22,7 @@
   let inviteStatus = $state('');
 
   const inviteLink = $derived(invited ? new URL('login.html?signup=1&' + (invited.invite
-    ? 'nickname=' + encodeURIComponent(invited.invite) : 'email=' + encodeURIComponent(invited.email ?? '')), location.href).href : '');
+    ? 'nickname=' + encodeURIComponent(invited.invite) : 'email=' + encodeURIComponent(invited.email ?? '')), isNative ? WEB_ORIGIN + '/' : location.href).href : '');
   const inviteText = '¡Hola! Te he añadido como amigo en El Baúl de los Jogos. Crea tu cuenta aquí para que organicemos partidas juntos:';
   const title = $derived(step === 'invite' && invited ? 'Invitar a ' + invited.name : friend ? 'Editar amigo' : 'Añadir amigo');
 

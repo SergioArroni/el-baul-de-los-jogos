@@ -123,7 +123,7 @@ test('friends and groups work together', async ({ page }) => {
   const group = page.locator('.groupcard', { hasText: 'Los Balcánicos' });
   await expect(group.locator('.member')).toHaveText(['PPepe']);
 
-  await page.locator('.groupcard', { hasText: 'En 1 grupos' }).getByRole('button', { name: 'Eliminar' }).click();
+  await page.locator('.groupcard', { hasText: 'En 1 grupo' }).getByRole('button', { name: 'Eliminar' }).click();
   await page.getByRole('dialog', { name: '¿Eliminar a Pepe?' }).getByRole('button', { name: 'Eliminar' }).click();
   await expect(group).toContainText('Sin amigos añadidos');
 });
@@ -182,7 +182,8 @@ test('Jogiño sits on his shelf, explains how to connect an assistant and can be
   await expect(page.getByRole('button', { name: 'Negro' })).toHaveAttribute('aria-pressed', 'true');
   // His costume follows the calendar unless you pick one.
   await expect(page.getByRole('button', { name: /^Según la fecha/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Navidad' }).click();
+  // Exact: in December the automatic option reads "Según la fecha (Navidad)" too.
+  await page.getByRole('button', { name: 'Navidad', exact: true }).click();
   await expect(jogino.locator('svg')).toHaveAttribute('data-costume', 'navidad');
   await page.getByLabel(/Mostrar a Jogiño/).uncheck();
   await expect(jogino).toHaveCount(0);
@@ -281,4 +282,35 @@ test('a group needs a real name, and only one with each name', async ({ page }) 
   await form.getByLabel('Nombre del grupo *').fill('los viernes');
   await form.getByRole('button', { name: 'Guardar grupo' }).click();
   await expect(form.getByText('Ya tienes un grupo con ese nombre.')).toBeVisible();
+});
+
+test('editing a game from its sheet keeps the expansions just ticked there', async ({ page }) => {
+  await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Encuentros: no la tienes' }).click();
+  await expect(sheet.getByRole('button', { name: 'Encuentros: la tienes' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'Editar' }).click();
+  await page.getByRole('button', { name: 'Guardar juego' }).click();
+  await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Encuentros: la tienes' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('an emptied "how many people" field asks for any number, with a clean heading', async ({ page }) => {
+  await page.getByRole('button', { name: 'Qué jugamos' }).click();
+  await page.getByLabel('¿Cuántas personas?').fill('');
+  await page.getByRole('button', { name: 'Encontrar juegos' }).click();
+  await expect(page.getByRole('heading', { name: 'Mis sugerencias', exact: true })).toBeVisible();
+});
+
+test('selecting text and letting go outside a dialog does not close it; a click outside does', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir juego' }).click();
+  const form = page.getByRole('dialog', { name: 'Añadir juego' });
+  const box = (await page.getByLabel('Nombre *').boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(4, 4, { steps: 4 });
+  await page.mouse.up();
+  await expect(form).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(form).toBeHidden();
 });

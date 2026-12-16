@@ -11,6 +11,8 @@ export async function loadPlays(): Promise<PlaysResult> {
   const { data, error } = await requireClient().from('plays').select('*,play_players(*)')
     .order('played_on', { ascending: false }).order('created_at', { ascending: false });
   if (error) {
+    // Only "that table doesn't exist" means the SQL was never run; a network blip must not empty the list.
+    if (error.code !== '42P01' && error.code !== 'PGRST205') throw error;
     console.warn('Partidas no disponibles:', error.message);
     return { plays: [], missing: true };
   }

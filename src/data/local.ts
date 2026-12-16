@@ -4,6 +4,9 @@ import type { Friend, Game, Group, Place } from '../domain/types';
 // Browser copy of the collection: used in local mode and as an offline cache.
 const KEYS = { games: 'ludoteca_games', groups: 'ludoteca_groups', friends: 'ludoteca_friends', places: 'ludoteca_places' };
 
+/** Whose account the browser copy belongs to; empty while nobody has signed in on this browser. */
+export const OWNER_KEY = 'ludoteca_owner';
+
 export interface Collection {
   games: Game[];
   groups: Group[];
@@ -43,7 +46,7 @@ export function saveLocal(collection: Collection): void {
 /** Forgets this browser's copy of the collection and profile (after deleting the account). */
 export function clearLocal(): void {
   try {
-    for (const key of [...Object.values(KEYS), 'ludoteca_nickname', 'ludoteca_avatar']) localStorage.removeItem(key);
+    for (const key of [...Object.values(KEYS), 'ludoteca_nickname', 'ludoteca_avatar', OWNER_KEY]) localStorage.removeItem(key);
   } catch {
     /* storage blocked: nothing to forget */
   }

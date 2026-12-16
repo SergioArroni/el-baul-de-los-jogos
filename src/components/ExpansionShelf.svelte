@@ -48,8 +48,8 @@
         user_id: app.user.id, title, url: '', description: `Expansión de ${game.name}.`,
         price: null, publisher: null, players: game.players || null, duration: game.duration ? String(game.duration) : null, notes: null,
       });
-      await app.reloadWishlist();
       status = `«${view.name}» está ya en Por comprar.`;
+      await app.reloadWishlist().catch(error => console.error(error));
     } catch (error) {
       status = 'No se pudo proponer: ' + (error as Error).message;
     } finally {

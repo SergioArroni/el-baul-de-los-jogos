@@ -32,7 +32,9 @@
   const ownedExpansions = $derived.by(() => {
     const chosen = app.games.find(g => nameKey(g.name) === nameKey(form.game));
     const owned = chosen ? expansionsOf(chosen).filter(view => view.owned).map(view => view.name) : [];
-    return [...new Set([...owned, ...form.expansions])];
+    // Editing a play keeps the ones it was saved with, even if you no longer own them.
+    const kept = play && nameKey(play.game_name) === nameKey(form.game) ? play.expansions ?? [] : [];
+    return [...new Set([...owned, ...kept])];
   });
   let players = $state<Draft[]>([]);
   let status = $state('');

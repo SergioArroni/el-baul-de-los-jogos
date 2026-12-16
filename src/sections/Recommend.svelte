@@ -52,7 +52,9 @@
     // Whose ratings teach the taste: the group's members with an account, or just you.
     const people = new Set([app.user?.id, ...members.map(member => member.userId)].filter((id): id is string => !!id));
     const taste = app.plays.length ? learnTaste(groupPlays, app.games, people.size ? people : null) : undefined;
-    results = { list: recommend(app.games, { players, group, groupGames, mood, weight, duration, place, taste, today: localToday(), crowd: crowdPicks }), players, group };
+    // An emptied field means "any number of people".
+    const count = Number(players) || 0;
+    results = { list: recommend(app.games, { players: count, group, groupGames, mood, weight, duration, place, taste, today: localToday(), crowd: crowdPicks }), players: count, group };
   }
 </script>
 
@@ -103,7 +105,7 @@
   {#if results}
     {#if results.list.length}
       <div class="reco">
-        <h3>Mis sugerencias para {results.players} {results.players === 1 ? 'persona' : 'personas'}{results.group ? ' · ' + results.group.name : ''}</h3>
+        <h3>Mis sugerencias{results.players ? ` para ${results.players} ${results.players === 1 ? 'persona' : 'personas'}` : ''}{results.group ? ' · ' + results.group.name : ''}</h3>
         <p class="details">Son sugerencias orientativas: revisa los jugadores máximos si aparece un dato pendiente de confirmar.</p>
         <!-- Dealt again on every search, like the catalog's covers. -->
         {#key results}
@@ -133,7 +135,7 @@
             <li>
               {#if entry}<img src={coverUrl(entry)} alt="" loading="lazy" />{:else}<span class="outside-dice" aria-hidden="true"><Icon name="dice" /></span>{/if}
               <strong>{pick.name}</strong>
-              <span>★ {formatDecimal(pick.predicted)} para ti · {pick.neighbours} personas parecidas</span>
+              <span>★ {formatDecimal(pick.predicted)} para ti · {pick.neighbours === 1 ? '1 persona parecida' : pick.neighbours + ' personas parecidas'}</span>
             </li>
           {/each}
         </ul>

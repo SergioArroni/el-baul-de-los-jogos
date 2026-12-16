@@ -22,7 +22,8 @@
   let { game, onclose, readonly = false, onedit, ondelete, onplay }: Props = $props();
 
   // The saved version, so changes made from the sheet (its expansions) show at once.
-  const current = $derived(game ? (app.games.find(g => g.id === game.id) ?? game) : null);
+  // Someone else's game is shown as it came: their ids can match mine (the starter games share them).
+  const current = $derived(game ? (readonly ? game : app.games.find(g => g.id === game.id) ?? game) : null);
   const art = $derived(game ? gameArt(game) : null);
   const entry = $derived(game ? findInLibrary(game.name) : undefined);
   const rules = $derived(entry?.rules);
@@ -88,9 +89,9 @@
     </div>
     {#if !readonly}
       <div class="formactions">
-        {#if ondelete}<button type="button" class="btn ghost" onclick={() => ondelete(game)}>Eliminar</button>{/if}
-        {#if onedit}<button type="button" class="btn secondary" onclick={() => onedit(game)}>Editar</button>{/if}
-        {#if canPlay && onplay}<button type="button" class="btn" onclick={() => onplay(game)}>Registrar partida</button>{/if}
+        {#if ondelete}<button type="button" class="btn ghost" onclick={() => ondelete(current ?? game)}>Eliminar</button>{/if}
+        {#if onedit}<button type="button" class="btn secondary" onclick={() => onedit(current ?? game)}>Editar</button>{/if}
+        {#if canPlay && onplay}<button type="button" class="btn" onclick={() => onplay(current ?? game)}>Registrar partida</button>{/if}
       </div>
     {/if}
   {/if}

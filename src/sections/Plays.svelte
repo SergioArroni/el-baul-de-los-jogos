@@ -40,13 +40,15 @@
     return rated.length ? rated.reduce((sum, x) => sum + (x.rating ?? 0), 0) / rated.length : null;
   }
 
-  async function rate(play: Play, value: string) {
+  async function rate(play: Play, select: HTMLSelectElement, saved: number | null) {
+    const value = select.value;
     status = '';
     try {
       await ratePlay(play.id, value ? Number(value) : null);
       tap();
       await app.reloadPlays();
     } catch (error) {
+      select.value = String(saved ?? '');
       status = 'No se pudo guardar la nota: ' + (error as Error).message;
     }
   }
@@ -130,7 +132,7 @@
               <div class="cardfoot">
                 {#if myRow}
                   <label class="rate-field">Tu nota
-                    <select value={myRow.rating ?? ''} onchange={e => rate(play, e.currentTarget.value)}>
+                    <select value={myRow.rating ?? ''} onchange={e => rate(play, e.currentTarget, myRow.rating ?? null)}>
                       <option value="">–</option>
                       {#each Array.from({ length: 10 }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}
                     </select>

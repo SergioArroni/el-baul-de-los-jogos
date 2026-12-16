@@ -209,6 +209,7 @@
     if (!dragged && Math.hypot(event.clientX - grab.startX, event.clientY - grab.startY) < 6) return;
     if (!dragged) {
       dragged = true;
+      landOnShelf = false;
       open = false;
       ladderTween?.kill();
       ladder = 0;
@@ -364,7 +365,7 @@
 <style>
   .jogino-buddy {
     position: fixed;
-    z-index: 30;
+    z-index: 28;
     top: 0;
     left: 0;
     width: 68px;
@@ -379,11 +380,11 @@
     filter: drop-shadow(0 6px 8px #10201833);
   }
   .jogino-buddy.held { cursor: grabbing; }
-  :global(.jogino-spark) { position: fixed; z-index: 32; top: -7px; left: -7px; pointer-events: none; }
+  :global(.jogino-spark) { position: fixed; z-index: 29; top: -7px; left: -7px; pointer-events: none; }
   :global(.jogino-spark svg) { display: block; overflow: visible; }
   .jogino-shelf {
     position: fixed;
-    z-index: 29;
+    z-index: 27;
     top: 0;
     left: 0;
     width: 84px;
@@ -407,7 +408,7 @@
   .jogino-shelf::after { right: 12px; }
   .jogino-ladder {
     position: fixed;
-    z-index: 29;
+    z-index: 27;
     top: 0;
     left: 0;
     width: 26px;
@@ -418,7 +419,7 @@
   .jogino-buddy:focus-visible { outline: 3px solid color-mix(in srgb, var(--green) 55%, transparent); outline-offset: 4px; border-radius: 14px; }
   .jogino-bubble {
     position: fixed;
-    z-index: 31;
+    z-index: 29;
     width: min(290px, calc(100vw - 24px));
     padding: 16px 16px 14px;
     border: 1px solid var(--line);

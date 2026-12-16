@@ -4,6 +4,19 @@
 export const nameKey = (name: string | null | undefined): string =>
   String(name ?? '').trim().toLocaleLowerCase('es');
 
+/** Drops rows that repeat an earlier row's id or name (the database allows each only once). */
+export function withoutRepeats<T extends { id: string; name: string }>(rows: T[]): T[] {
+  const ids = new Set<string>();
+  const names = new Set<string>();
+  return rows.filter(row => {
+    const name = nameKey(row.name);
+    if (ids.has(row.id) || names.has(name)) return false;
+    ids.add(row.id);
+    names.add(name);
+    return true;
+  });
+}
+
 export const NICKNAME_PATTERN = /^[A-Za-z0-9_.-]{3,24}$/;
 
 export const isValidNickname = (value: string): boolean => NICKNAME_PATTERN.test(value);

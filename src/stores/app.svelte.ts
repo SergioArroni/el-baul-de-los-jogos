@@ -2,7 +2,7 @@ import type { User } from '@supabase/supabase-js';
 import { SvelteMap } from 'svelte/reactivity';
 import { ADMIN_EMAIL, localMode, supabase } from '../data/client';
 import { CloudSync } from '../data/collection';
-import { loadLocal, localSetting, saveLocal, type Collection } from '../data/local';
+import { clearLocal, loadLocal, localSetting, OWNER_KEY, saveLocal, type Collection } from '../data/local';
 import { loadPlays } from '../data/plays';
 import { loadProfile, type Privacy } from '../data/profile';
 import { loadFriendRequests, loadPeople, lookupAccounts, syncFriendLinks } from '../data/social';
@@ -102,6 +102,15 @@ class AppStore {
     this.user = user;
     this.cloud = new CloudSync(user);
     this.syncStatus = 'Cargando…';
+    // The browser copy of someone else's account (they signed out here) is not this person's:
+    // forget it, so it is neither shown nor uploaded to a new account.
+    const owner = localSetting.get(OWNER_KEY);
+    if (owner && owner !== user.id) {
+      clearLocal();
+      this.useCollection(loadLocal());
+      this.nickname = '';
+      this.avatarUrl = '';
+    }
     try {
       const result = await this.cloud.load();
       if (result.empty) {
@@ -114,6 +123,7 @@ class AppStore {
         if (result.migrated) await this.cloud.save(this.collection);
       }
       saveLocal(this.collection);
+      localSetting.set(OWNER_KEY, user.id);
       this.syncStatus = 'Sincronizado';
     } catch (error) {
       console.error(error);
@@ -187,7 +197,7 @@ class AppStore {
     if (plays.status === 'fulfilled') {
       this.plays = plays.value.plays;
       this.playsMissing = plays.value.missing;
-    }
+    } else console.error(plays.reason);
     await this.loadPeople([
       ...this.friends.map(f => f.userId),
       ...this.plays.flatMap(p => p.play_players.map(x => x.user_id)),
@@ -208,9 +218,15 @@ class AppStore {
   }
 
   async reloadPlays(): Promise<void> {
-    const result = await loadPlays();
-    this.plays = result.plays;
-    this.playsMissing = result.missing;
+    try {
+      const result = await loadPlays();
+      this.plays = result.plays;
+      this.playsMissing = result.missing;
+    } catch (error) {
+      // The list on screen stays as it was; the next reload brings it up to date.
+      console.error(error);
+      return;
+    }
     await this.loadPeople(this.plays.flatMap(p => p.play_players.map(x => x.user_id)));
   }
 

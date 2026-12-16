@@ -46,6 +46,9 @@ export class CloudSync {
       db.from('friends').select('app_id').limit(1),
     ]);
     for (const result of [games, groups, places, friends, sharedByEmail]) if (result.error) throw result.error;
+    // Only "that column doesn't exist" (42703) means the old schema. Any other failure must not
+    // switch saving to "replace every row".
+    if (probe.error && probe.error.code !== '42703') throw probe.error;
     this.rowIds = !probe.error;
 
     const raw = {
@@ -54,8 +57,6 @@ export class CloudSync {
       places: (places.data ?? []).map(row => row.data),
       friends: (friends.data ?? []).map(row => row.data),
     };
-    this.snapshot = { games: snapshotOf(raw.games), groups: snapshotOf(raw.groups), places: snapshotOf(raw.places), friends: snapshotOf(raw.friends) };
-
     const empty = TABLES.every(table => raw[table].length === 0);
     const normalized = raw.games.map(normalizeGamePlace);
     const placesWithDefaults = withDefaultPlaces(raw.places);
@@ -64,6 +65,9 @@ export class CloudSync {
 
     const shares = [...(sharedByEmail.data ?? []), ...(sharedById.error ? [] : sharedById.data ?? [])];
     const shared = await loadSharedGroups(shares);
+    // Only now is the sync ready to save: if anything above failed, the screen still holds the
+    // browser's copy, and saving that against the cloud's rows would delete them.
+    this.snapshot = { games: snapshotOf(raw.games), groups: snapshotOf(raw.groups), places: snapshotOf(raw.places), friends: snapshotOf(raw.friends) };
     return {
       collection: { games: normalized, groups: [...raw.groups, ...shared], places: placesWithDefaults, friends: raw.friends },
       empty,

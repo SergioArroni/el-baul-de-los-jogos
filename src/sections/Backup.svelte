@@ -1,5 +1,7 @@
 <script lang="ts">
   import { normalizeGamePlace, withDefaultPlaces } from '../domain/seed';
+  import { withoutRepeats } from '../domain/text';
+  import type { Game, Place } from '../domain/types';
   import { app } from '../stores/app.svelte';
   import { askConfirm } from '../stores/confirm.svelte';
 
@@ -25,10 +27,10 @@
       const ok = await askConfirm({ title: '¿Sustituir el catálogo?', text: 'Los juegos, grupos, amigos y lugares actuales se reemplazarán por los de la copia.', confirmLabel: 'Importar', danger: true });
       if (!ok) return;
       app.replaceCollection({
-        games: data.games.map(normalizeGamePlace),
+        games: withoutRepeats<Game>(data.games.map(normalizeGamePlace)),
         groups: data.groups.filter((g: { _shared?: boolean }) => !g._shared),
         friends: Array.isArray(data.friends) ? data.friends : [],
-        places: withDefaultPlaces(Array.isArray(data.places) ? data.places : []),
+        places: withDefaultPlaces(withoutRepeats<Place>(Array.isArray(data.places) ? data.places : [])),
       });
       status = 'Copia importada correctamente.';
     } catch {

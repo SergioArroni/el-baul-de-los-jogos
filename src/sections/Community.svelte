@@ -128,7 +128,7 @@
       {#each app.friends as friend (friend.id)}
         <article class="groupcard">
           <div class="person"><Avatar userId={friend.userId} name={friend.name} /><h3>{friend.name}</h3></div>
-          <p>En {groupCount(friend)} grupos</p>
+          <p>En {groupCount(friend) === 1 ? '1 grupo' : groupCount(friend) + ' grupos'}</p>
           {#if friend.userId}
             <div class="tags"><span class="tag green">✓ {nameKey(friend.name) === nameKey(friend.nickname) ? 'Usa la app' : '@' + friend.nickname}</span></div>
           {:else if friend.invite || friend.email}
@@ -167,7 +167,7 @@
               {/each}
             </div>
           {:else}
-            <p>{group.size ? group.size + ' personas habituales' : 'Sin amigos añadidos'}</p>
+            <p>{group.size ? (group.size === 1 ? '1 persona habitual' : group.size + ' personas habituales') : 'Sin amigos añadidos'}</p>
           {/if}
           {#if group.likes}<div class="tags">{#each group.likes.split(',') as like, i (i)}<span class="tag green">{like.trim()}</span>{/each}</div>{/if}
           <p style="margin-top:10px">{group.notes || 'Todavía no hay notas.'}</p>

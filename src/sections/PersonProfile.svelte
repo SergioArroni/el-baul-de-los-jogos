@@ -107,8 +107,8 @@
           {#if highlights.mostPlayed}<div class="stat-tile"><small>El que más juega</small><strong>{highlights.mostPlayed.game_name}</strong><span class="sub">{plays(highlights.mostPlayed.plays)}</span></div>{/if}
           {#if highlights.favourite}<div class="stat-tile"><small>El que más le gusta</small><strong>{highlights.favourite.game_name}</strong><span class="sub">★ {formatDecimal(highlights.favourite.rating ?? 0)} de nota media</span></div>{/if}
           {#if highlights.best}<div class="stat-tile"><small>Su mejor juego</small><strong>{highlights.best.game_name}</strong><span class="sub">Gana el {percent(highlights.best.winRate)}</span></div>{/if}
-          {#if highlights.mostWins}<div class="stat-tile"><small>Con el que más gana</small><strong>{highlights.mostWins.game_name}</strong><span class="sub">{highlights.mostWins.wins} victorias</span></div>{/if}
-          {#if highlights.mostLosses}<div class="stat-tile"><small>Con el que más pierde</small><strong>{highlights.mostLosses.game_name}</strong><span class="sub">{highlights.mostLosses.losses} derrotas</span></div>{/if}
+          {#if highlights.mostWins}<div class="stat-tile"><small>Con el que más gana</small><strong>{highlights.mostWins.game_name}</strong><span class="sub">{highlights.mostWins.wins === 1 ? '1 victoria' : highlights.mostWins.wins + ' victorias'}</span></div>{/if}
+          {#if highlights.mostLosses}<div class="stat-tile"><small>Con el que más pierde</small><strong>{highlights.mostLosses.game_name}</strong><span class="sub">{highlights.mostLosses.losses === 1 ? '1 derrota' : highlights.mostLosses.losses + ' derrotas'}</span></div>{/if}
         </div>
       {/if}
     </section>

@@ -17,6 +17,8 @@ export function supports(game: Pick<Game, 'players'>, count: number): boolean {
   const range = playerRange(game.players);
   if (!range.length) return false;
   const min = range[0];
-  const max = range.length > 1 ? range[range.length - 1] : min;
+  // "2–?" and "4+" have no upper limit.
+  const open = /[?+]\s*$/.test(String(game.players ?? '')) && range.length === 1;
+  const max = open ? Infinity : range.length > 1 ? range[range.length - 1] : min;
   return count >= min && count <= max;
 }

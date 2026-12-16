@@ -1,5 +1,6 @@
 <script lang="ts">
   import { localMode, supabase } from '../data/client';
+  import { clearLocal } from '../data/local';
   import { app, type Tab } from '../stores/app.svelte';
   import { theme, type ThemePreference } from '../stores/theme.svelte';
   import Avatar from './Avatar.svelte';
@@ -22,7 +23,11 @@
     if (error) {
       console.error(error);
       app.syncStatus = 'No se pudo cerrar sesión';
-    } else if (!localMode) location.replace('login.html');
+    } else if (!localMode) {
+      // The copy in this browser belongs to the account that just left.
+      clearLocal();
+      location.replace('login.html');
+    }
   }
 </script>
 
