@@ -50,7 +50,8 @@ const countGames = (count: number) => (count === 1 ? '1 juego' : `${count} juego
 /** Finds a group by name, ignoring case and accents in spaces; explains the options when it isn't found. */
 function findGroup(groups: Group[], name: string): Group {
   const wanted = nameKey(name);
-  const group = groups.find(g => nameKey(g.name) === wanted) ?? groups.find(g => nameKey(g.name).includes(wanted));
+  // A blank name matches nothing: every name "includes" the empty string.
+  const group = wanted ? groups.find(g => nameKey(g.name) === wanted) ?? groups.find(g => nameKey(g.name).includes(wanted)) : undefined;
   if (!group) {
     throw new BaulError(groups.length
       ? `No hay ningún grupo llamado «${name}». Grupos disponibles: ${groups.map(g => g.name).join(', ')}.`
@@ -136,7 +137,7 @@ export function buildServer(data: BaulData): McpServer {
     annotations: READ_ONLY,
   }, async ({ players, group: groupName, style, difficulty, max_minutes, place }) => {
     const [{ games, groups, friends }, plays, account] = await Promise.all([data.collection(), data.plays(), data.account()]);
-    const group = groupName ? findGroup(groups, groupName) : undefined;
+    const group = groupName?.trim() ? findGroup(groups, groupName) : undefined;
     const members = group ? groupMembers(group, friends) : [];
     const count = players ?? (members.length ? members.length + 1 : group?.size ?? 0);
     const groupGames = group ? playStats(plays.filter(p => playGroupKey(p) === groupKey(group, account.id))).games : undefined;
@@ -155,7 +156,7 @@ export function buildServer(data: BaulData): McpServer {
     annotations: READ_ONLY,
   }, async ({ group: groupName }) => {
     const [{ games, groups }, allPlays, account] = await Promise.all([data.collection(), data.plays(), data.account()]);
-    const group = groupName ? findGroup(groups, groupName) : undefined;
+    const group = groupName?.trim() ? findGroup(groups, groupName) : undefined;
     const plays = group ? allPlays.filter(p => playGroupKey(p) === groupKey(group, account.id)) : allPlays;
     const where = group ? ` en ${group.name}` : '';
     if (!plays.length) return text(`Todavía no hay partidas registradas${where}.`);

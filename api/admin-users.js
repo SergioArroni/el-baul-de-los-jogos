@@ -54,7 +54,7 @@ module.exports = async function adminUsers(req, res) {
     if (!/^[0-9a-f-]{36}$/i.test(body.id || '') || !['suspend', 'restore'].includes(body.action)) {
       return send(res, 400, { error: 'Acción o usuario no válidos.' });
     }
-    if (body.id === caller.id) return send(res, 400, { error: 'No puedes suspender tu propia cuenta.' });
+    if (body.id.toLowerCase() === caller.id.toLowerCase()) return send(res, 400, { error: 'No puedes suspender tu propia cuenta.' });
 
     const { error } = await adminClient.auth.admin.updateUserById(body.id, {
       ban_duration: body.action === 'suspend' ? '876000h' : 'none',

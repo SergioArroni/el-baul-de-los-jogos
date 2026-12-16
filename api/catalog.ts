@@ -29,6 +29,9 @@ export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   try {
     const id = Number(url.searchParams.get('id'));
+    if (url.searchParams.has('id') && !(Number.isInteger(id) && id > 0 && id < 2 ** 31)) {
+      return json(request, 404, { error: 'No se ha encontrado ese juego.' });
+    }
     if (id > 0) {
       const game = await catalogGame(id, deps);
       return game ? json(request, 200, { game: toGameDraft(game) }) : json(request, 404, { error: 'No se ha encontrado ese juego.' });
