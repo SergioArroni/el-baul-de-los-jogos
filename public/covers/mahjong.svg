@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2d6a4f"/><stop offset="1" stop-color="#081c15"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.375" r="0.45"><stop offset="0" stop-color="#d8f3dc" stop-opacity="0.35"/><stop offset="1" stop-color="#d8f3dc" stop-opacity="0"/></radialGradient>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.7 0 0 0 -0.3"/></filter>
+<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.25"/></filter>
+</defs>
+<rect width="300" height="400" fill="url(#bg)"/>
+<rect width="300" height="400" fill="url(#glow)"/>
+<g filter="url(#shadow)">
+    <g transform="translate(78 120) rotate(-8)"><rect x="-31" y="-45" width="62" height="90" rx="6" fill="#fffdf7"/><rect x="-31" y="36" width="62" height="9" fill="#52b788"/><circle r="16" fill="#d62828"/><circle r="8" fill="#fffdf7"/></g><g transform="translate(150 112) rotate(2)"><rect x="-31" y="-45" width="62" height="90" rx="6" fill="#fffdf7"/><rect x="-31" y="36" width="62" height="9" fill="#52b788"/><path d="M-4-26v52M6-26v52" stroke="#2d6a4f" stroke-width="6" stroke-linecap="round"/><path d="M-12 0h26" stroke="#2d6a4f" stroke-width="4"/></g><g transform="translate(222 122) rotate(9)"><rect x="-31" y="-45" width="62" height="90" rx="6" fill="#fffdf7"/><rect x="-31" y="36" width="62" height="9" fill="#52b788"/><path d="M-16-22h32v44h-32z" fill="none" stroke="#1d4ed8" stroke-width="5"/></g>
+    <g transform="translate(112 214) rotate(5)"><rect x="-31" y="-45" width="62" height="90" rx="6" fill="#fffdf7"/><rect x="-31" y="36" width="62" height="9" fill="#52b788"/><circle cx="-10" cy="-12" r="8" fill="#1d4ed8"/><circle cx="10" cy="-12" r="8" fill="#2d6a4f"/><circle cx="-10" cy="12" r="8" fill="#2d6a4f"/><circle cx="10" cy="12" r="8" fill="#d62828"/></g><g transform="translate(188 214) rotate(-6)"><rect x="-31" y="-45" width="62" height="90" rx="6" fill="#fffdf7"/><rect x="-31" y="36" width="62" height="9" fill="#52b788"/><path d="M0-24v48M-18 0h36M-14-16l28 32M14-16l-28 32" stroke="#d62828" stroke-width="5" stroke-linecap="round"/></g></g>
+<rect width="300" height="400" filter="url(#grain)" opacity="0.3"/>
+</svg>

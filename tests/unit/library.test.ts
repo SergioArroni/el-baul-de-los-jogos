@@ -20,7 +20,7 @@ describe('game library', () => {
     expect(findInLibrary('¿Alguien ha probado este juego? (2 cajas)')?.slug).toBe('alguien-ha-probado');
     expect(findInLibrary('la ERA tramposa')?.slug).toBe('la-polilla-tramposa');
     expect(findInLibrary('Mision secreta')?.slug).toBe('mision-secreta');
-    expect(findInLibrary('Catan')).toBeUndefined();
+    expect(findInLibrary('Un juego que no existe')).toBeUndefined();
   });
 
   it('covers every game of the starting collection', () => {

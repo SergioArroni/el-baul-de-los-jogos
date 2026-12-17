@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#8ecae6"/><stop offset="1" stop-color="#219ebc"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.375" r="0.45"><stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.7 0 0 0 -0.3"/></filter>
+<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.25"/></filter>
+</defs>
+<rect width="300" height="400" fill="url(#bg)"/>
+<rect width="300" height="400" fill="url(#glow)"/>
+<g filter="url(#shadow)">
+    <path d="M0 220L70 90l40 60 50-100 60 110 30-40 50 100v60H0z" fill="#577590"/><path d="M160 50l-20 40 18-8 14 12 10-12 12 10z" fill="#fffdf7"/><path d="M70 90l-14 26 16-6 12 10 8-14z" fill="#fffdf7"/>
+    <rect x="32.8" y="232" width="6.4" height="16" fill="#6b4226"/><path d="M36 192l18 24h-8l12 18H14l12 -18h-8z" fill="#2d6a4f"/><rect x="72.32" y="244" width="7.36" height="18.400000000000002" fill="#6b4226"/><path d="M76 198l20.7 27.599999999999998h-9.200000000000001l13.799999999999999 20.7H50.7l13.799999999999999 -20.7h-9.200000000000001z" fill="#2d6a4f"/><rect x="232.48" y="236" width="7.04" height="17.6" fill="#6b4226"/><path d="M236 192l19.8 26.4h-8.8l13.2 19.8H211.8l13.2 -19.8h-8.8z" fill="#2d6a4f"/><rect x="269.12" y="250" width="5.76" height="14.4" fill="#6b4226"/><path d="M272 214l16.2 21.599999999999998h-7.2l10.799999999999999 16.2H252.2l10.799999999999999 -16.2h-7.2z" fill="#2d6a4f"/>
+    <g transform="translate(150 226)" fill="#6b4226"><ellipse rx="40" ry="26"/><circle cx="40" cy="-14" r="18"/><circle cx="30" cy="-30" r="7"/><circle cx="50" cy="-30" r="7"/><rect x="-30" y="14" width="14" height="26" rx="6"/><rect x="14" y="14" width="14" height="26" rx="6"/><circle cx="46" cy="-16" r="2.5" fill="#fff"/><ellipse cx="56" cy="-8" rx="6" ry="4" fill="#3d2c2e"/></g></g>
+<rect width="300" height="400" filter="url(#grain)" opacity="0.3"/>
+</svg>

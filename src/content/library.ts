@@ -2,6 +2,7 @@
 // how to play it), as opposed to each person's copy (place, notes) stored in Supabase.
 // Entries are matched to games by name, so friends' catalogs get them too.
 
+import { CATALOG_COVERS } from './games-catalog';
 import { HEAVY } from './games-heavy';
 import { LIGHT } from './games-light';
 import { MEDIUM } from './games-medium';
@@ -38,7 +39,11 @@ export function libraryKey(name: string): string {
 export const coverUrl = (entry: LibraryEntry): string => `/covers/${entry.slug}.svg`;
 
 // Ordered from the simplest games to the most complex, like the catalog's difficulty.
+// The catalog's covers go last: a game of the group with the same name keeps its own entry.
 export const LIBRARY: LibraryEntry[] = [...LIGHT, ...MEDIUM, ...HEAVY];
+
+const known = new Set(LIBRARY.flatMap(entry => entry.names.map(libraryKey)));
+LIBRARY.push(...CATALOG_COVERS.filter(entry => !entry.names.some(name => known.has(libraryKey(name)))));
 
 const index = new Map(LIBRARY.flatMap(entry => entry.names.map(name => [libraryKey(name), entry] as const)));
 
