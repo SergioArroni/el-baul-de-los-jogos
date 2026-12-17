@@ -11,8 +11,8 @@
     ['groups', '♧', 'Comunidad'],
     ['newGames', '＋', 'Por comprar'],
   ];
-  // Lugares lives inside the catalog, so the catalog tab stays highlighted there.
-  const current = $derived(app.tab === 'places' ? 'catalog' : app.tab);
+  // Lugares and Mi baúl live inside the catalog, so the catalog tab stays highlighted there.
+  const current = $derived(app.tab === 'places' || app.tab === 'baul' ? 'catalog' : app.tab);
 </script>
 
 <nav class="nav" aria-label="Secciones principales">

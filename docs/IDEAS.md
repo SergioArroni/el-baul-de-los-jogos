@@ -13,6 +13,9 @@ Al terminarla, se borra de aquí.
 - **Correos con Gmail en Supabase** (`docs/CORREO.md`): el servidor de pruebas de Supabase solo envía 2 correos por hora.
 - **Ejecutar `sql/harden-policies.sql`** en Supabase (después de `play-expansions.sql`): cierra tres permisos de más
   (falsear «te ha añadido», quedarse con un grupo compartido, poner notas a otros). Probado en local.
+- **Ejecutar `sql/game-photos.sql`** en Supabase (después de `harden-policies.sql`): el almacén privado de las fotos de «Mi baúl».
+  Sin él, colocar juegos en estanterías funciona, pero subir fotos da error. Probado en local.
+- **Probar la cámara dentro de la APK** en «Mi baúl» (el selector de foto es el del sistema; en la web funciona).
 - **Repaso de bugs del 2026-12-16, por decidir:** que los cambios hechos sin conexión no se pierdan al reabrir la app;
   que el conector de Claude/ChatGPT sea de solo lectura de verdad (hoy lo promete la pantalla, no la base de datos);
   límites de la búsqueda de amigos por correo y del acceso por apodo; renombrar un juego no arrastra sus partidas;

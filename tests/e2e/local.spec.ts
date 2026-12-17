@@ -342,3 +342,33 @@ test('keeping only your own places takes the other houses\' games out, after dow
   await expect(page.getByRole('dialog')).toContainText('Casa Sergio');
   await expect(page.getByRole('dialog')).not.toContainText('Casa Enzo');
 });
+
+test('Mi baúl: games go on shelves and chests you name, and stay there', async ({ page }) => {
+  await page.getByRole('button', { name: 'Mi baúl' }).click();
+  await expect(page.getByRole('heading', { name: 'Mi baúl' })).toBeVisible();
+  const loose = page.getByRole('region', { name: 'Tus juegos' });
+  await expect(loose.getByRole('button')).toHaveCount(42);
+
+  await loose.getByRole('button', { name: 'Scythe', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Scythe' });
+  // Photos need an account: they are stored with it.
+  await expect(sheet).toContainText('Inicia sesión para guardar fotos');
+  await sheet.getByLabel('¿Dónde lo guardas?').selectOption({ label: '＋ Nueva estantería o baúl…' });
+  await sheet.getByLabel('Nombre').fill('Baúl de las fiestas');
+  await sheet.getByLabel('Tipo').selectOption({ label: 'Baúl' });
+  await sheet.getByRole('button', { name: 'Crear y colocar' }).click();
+  await page.keyboard.press('Escape');
+
+  const chest = page.getByRole('region', { name: 'Baúl de las fiestas' });
+  await expect(chest.getByRole('button', { name: 'Scythe', exact: true })).toBeVisible();
+  // A second game joins the same chest from the list.
+  await page.getByRole('region', { name: 'Sin colocar' }).getByRole('button', { name: 'Throw Throw Burrito', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Throw Throw Burrito' }).getByLabel('¿Dónde lo guardas?').selectOption({ label: 'Baúl: Baúl de las fiestas' });
+  await page.keyboard.press('Escape');
+  await expect(chest.getByRole('button')).toHaveCount(2);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Mi baúl' }).click();
+  await expect(page.getByRole('region', { name: 'Baúl de las fiestas' }).getByRole('button')).toHaveCount(2);
+  await expect(page.getByRole('region', { name: 'Sin colocar' }).getByRole('button')).toHaveCount(40);
+});

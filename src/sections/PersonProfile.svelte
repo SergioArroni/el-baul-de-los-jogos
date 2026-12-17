@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Avatar from '../components/Avatar.svelte';
+  import Baul from '../components/Baul.svelte';
   import GameCover from '../components/GameCover.svelte';
   import { loadPersonCollection, loadPersonProfile, loadPersonStats, type PersonProfile } from '../data/people';
   import { byName } from '../domain/catalog';
@@ -125,6 +126,13 @@
         </div>
       {/if}
     </section>
+
+    {#if showCollection && games.some(game => game.shelf || game.photos)}
+      <section class="community-section" aria-labelledby="personBaul">
+        <div class="community-head"><div><h3 id="personBaul">{isOwner ? 'Tu baúl' : 'Su baúl'}</h3><p>Dónde guarda cada juego, con sus fotos.</p></div></div>
+        <Baul {games} readonly />
+      </section>
+    {/if}
   {/if}
 </section>
 

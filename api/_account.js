@@ -42,8 +42,15 @@ async function deleteAccount(admin, user) {
   if (user.email) check(await admin.from('group_shares').delete().ilike('member_email', exactly(user.email)));
 
   // The profile photo: Storage files are not removed by the database.
-  const files = check(await admin.storage.from('avatars').list(id)) ?? [];
-  if (files.length) check(await admin.storage.from('avatars').remove(files.map(file => `${id}/${file.name}`)));
+  // The same goes for the photos of their games (sql/game-photos.sql).
+  for (const bucket of ['avatars', 'game-photos']) {
+    for (;;) {
+      const files = check(await admin.storage.from(bucket).list(id, { limit: 1000 })) ?? [];
+      if (!files.length) break;
+      check(await admin.storage.from(bucket).remove(files.map(file => `${id}/${file.name}`)));
+      if (files.length < 1000) break;
+    }
+  }
 
   // Last, the account: games, groups, places, friends, profile, proposals, votes,
   // notices and your other plays are deleted with it.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameArt } from '../../src/domain/art';
+import { arrangeBaul, shelvesOf } from '../../src/domain/baul';
 import { buildShelves, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
 import { groupKey, groupMembers, groupWithMembers, playGroupKey, splitGroupKey } from '../../src/domain/groups';
 import { maxPlayers, playerRange, supports } from '../../src/domain/players';
@@ -323,5 +324,28 @@ describe('personal lists', () => {
 
   it('starts an account with its own house, not with the demo\'s places', () => {
     expect(withDefaultPlaces([], OWN_PLACES).map(p => p.name)).toEqual(['Mi casa']);
+  });
+});
+
+describe('mi baúl', () => {
+  const games = [
+    game({ id: '1', name: 'Scythe', shelf: { name: 'Salón', kind: 'shelf' } }),
+    game({ id: '2', name: 'Azul', shelf: { name: ' salón', kind: 'chest' } }),
+    game({ id: '3', name: 'Virus', shelf: { name: 'Baúl de fiestas', kind: 'chest' } }),
+    game({ id: '4', name: 'Catan' }),
+  ];
+
+  it('groups games by shelf or chest, by name, and leaves the rest apart', () => {
+    expect(shelvesOf(games)).toEqual([{ name: 'Baúl de fiestas', kind: 'chest' }, { name: 'Salón', kind: 'shelf' }]);
+    expect(arrangeBaul(games).map(c => [c.name, c.kind, c.games.map(g => g.name)])).toEqual([
+      ['Baúl de fiestas', 'chest', ['Virus']],
+      ['Salón', 'shelf', ['Azul', 'Scythe']],
+      ['Sin colocar', 'loose', ['Catan']],
+    ]);
+  });
+
+  it('calls the only group "Tus juegos" while nothing is placed', () => {
+    expect(arrangeBaul([games[3]]).map(c => c.name)).toEqual(['Tus juegos']);
+    expect(arrangeBaul([])).toEqual([]);
   });
 });

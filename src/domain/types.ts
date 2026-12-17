@@ -15,8 +15,19 @@ export interface Game {
   notes: string;
   /** Expansions you own, by name (src/domain/expansions.ts). */
   expansions?: string[];
+  /** Where you keep it in "Mi baúl": a shelf or a chest you named. */
+  shelf?: Shelf;
+  /** Your own photos of the box, as paths in the game-photos bucket (src/data/photos.ts). */
+  photos?: Partial<Record<PhotoSide, string>>;
   /** Set on games that come from a friend's list (src/domain/lists.ts); never saved. */
   _ownerId?: string;
+}
+
+export type PhotoSide = 'front' | 'back';
+export type ShelfKind = 'shelf' | 'chest';
+export interface Shelf {
+  name: string;
+  kind: ShelfKind;
 }
 
 export interface Place {

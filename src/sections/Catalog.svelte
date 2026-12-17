@@ -92,6 +92,7 @@
       <div class="overview-item"><strong>{app.friendLists.length}</strong><span>{app.friendLists.length === 1 ? 'amigo comparte su lista' : 'amigos comparten su lista'}</span></div>
     {/if}
     <span class="overview-spacer"></span>
+    <button class="btn secondary small" type="button" onclick={() => navigate('baul')}><Icon name="box" /> Mi baúl</button>
     <button class="btn ghost small" type="button" onclick={() => navigate('places')}>Gestionar lugares</button>
   </div>
 

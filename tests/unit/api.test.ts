@@ -83,7 +83,7 @@ describe('analytics', () => {
 });
 
 /** A fake Supabase admin client that records every operation in order. */
-function recordingAdmin({ sharedPlays = [] as object[], avatars = [{ name: 'avatar.webp' }], failOn = '' } = {}) {
+function recordingAdmin({ sharedPlays = [] as object[], avatars = [{ name: 'avatar.webp' }], photos = [{ name: 'g1-front-abc.webp' }], failOn = '' } = {}) {
   const log: string[] = [];
   const from = (table: string) => {
     let op = '';
@@ -108,9 +108,9 @@ function recordingAdmin({ sharedPlays = [] as object[], avatars = [{ name: 'avat
   return {
     log,
     from,
-    storage: { from: () => ({
-      list: async (folder: string) => (log.push(`list ${folder}`), { data: avatars, error: null }),
-      remove: async (paths: string[]) => (log.push(`remove ${paths.join(',')}`), { data: null, error: null }),
+    storage: { from: (bucket: string) => ({
+      list: async (folder: string) => (log.push(`list ${bucket} ${folder}`), { data: bucket === 'avatars' ? avatars : photos, error: null }),
+      remove: async (paths: string[]) => (log.push(`remove ${bucket} ${paths.join(',')}`), { data: null, error: null }),
     }) },
     auth: { admin: { deleteUser: async (id: string) => (log.push(`deleteUser ${id}`), { data: null, error: null }) } },
   };
@@ -128,19 +128,21 @@ describe('deleteAccount', () => {
       'plays update {"owner_id":"g2"} id in p2',
       'play_players update {"name":"Cuenta borrada"} user_id=u1',
       'group_shares delete member_email~pepe\\_1@x.com',
-      'list u1',
-      'remove u1/avatar.webp',
+      'list avatars u1',
+      'remove avatars u1/avatar.webp',
+      'list game-photos u1',
+      'remove game-photos u1/g1-front-abc.webp',
       'deleteUser u1',
     ]);
   });
 
   it('skips what is not there', async () => {
-    const admin = recordingAdmin({ avatars: [] });
+    const admin = recordingAdmin({ avatars: [], photos: [] });
     await deleteAccount(admin, { id: 'u1' });
     expect(admin.log).toEqual([
       'plays select owner_id=u1 group_owner not is null group_owner!=u1',
       'play_players update {"name":"Cuenta borrada"} user_id=u1',
-      'list u1',
+      'list avatars u1', 'list game-photos u1',
       'deleteUser u1',
     ]);
   });

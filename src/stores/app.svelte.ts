@@ -4,6 +4,7 @@ import { ADMIN_EMAIL, localMode, supabase } from '../data/client';
 import { CloudSync } from '../data/collection';
 import { clearLocal, loadLocal, localSetting, OWNER_KEY, saveLocal, type Collection } from '../data/local';
 import { loadFriendGames } from '../data/people';
+import { photoPaths, removePhotos } from '../data/photos';
 import { loadPlays } from '../data/plays';
 import { loadProfile, type Privacy } from '../data/profile';
 import { loadFriendRequests, loadPeople, lookupAccounts, syncFriendLinks } from '../data/social';
@@ -23,7 +24,7 @@ const OFFLINE = 'Sin conexión · los cambios no se guardarán';
 /** A save failed for lack of connection: it's kept on this device and sent when the connection is back. */
 const SAVE_PENDING = 'Sin conexión · se guardará al volver';
 
-export type Tab = 'catalog' | 'recommend' | 'plays' | 'ranking' | 'groups' | 'newGames' | 'places' | 'profile' | 'backup';
+export type Tab = 'catalog' | 'recommend' | 'plays' | 'ranking' | 'groups' | 'newGames' | 'places' | 'baul' | 'profile' | 'backup';
 
 /**
  * Single source of truth for the screens. Components read these fields and call
@@ -297,8 +298,15 @@ class AppStore {
   }
 
   deleteGame(id: string): void {
+    this.dropPhotos(this.games.filter(g => g.id === id));
     this.games = this.games.filter(g => g.id !== id);
     this.save();
+  }
+
+  /** The photos of games that leave the list are deleted too; a failure only leaves files behind. */
+  private dropPhotos(games: Game[]): void {
+    const paths = photoPaths(games);
+    if (paths.length && this.user) void removePhotos(paths).catch(error => console.warn('No se pudieron borrar las fotos:', error));
   }
 
   upsertGroup(group: Group): void {
@@ -348,6 +356,7 @@ class AppStore {
   /** Keeps only your own places; the games that were only in other people's houses leave your list. */
   keepOnlyPlaces(placeIds: string[]): void {
     const kept = keepPlaces(this.games, this.places, placeIds);
+    this.dropPhotos(kept.removed);
     this.games = kept.games;
     this.places = kept.places;
     this.save();
