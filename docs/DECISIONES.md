@@ -211,3 +211,27 @@ Cuando una decisión cambie, no se borra: se marca como **Sustituida** y se aña
 - **Contexto:** Jogiño siempre iba igual; se quería que celebrara las fiestas y las estaciones.
 - **Decisión:** diez disfraces dibujados encima del meeple en tres capas, detrás, en la cara y delante (`src/mascot/JoginoCostume.svelte`), así valen con todos los colores y posturas. El calendario está en `src/mascot/seasons.ts`, con pruebas, y usa las fechas de España: Halloween del 20 de octubre al 2 de noviembre, Navidad del 1 de diciembre al 4 de enero, Fin de año del 31 de diciembre al 1 de enero, Reyes el 5 y el 6 de enero, San Valentín del 10 al 14 de febrero, Carnaval del jueves lardero al entierro de la sardina (se calcula con la Pascua, 47 días antes), primavera del 21 de marzo al 20 de junio, su cumpleaños el 31 de mayo (gorro de fiesta y tarta con vela), verano del 21 de junio al 15 de septiembre y otoño del 16 de septiembre al 30 de noviembre. Las fechas especiales tienen prioridad sobre las estaciones, y el día 14 de febrero gana a Carnaval. Por defecto se pone el disfraz que toca, pero en «Mi perfil» se puede elegir cualquiera o ninguno, y la elección se guarda en el navegador. Al lanzarlo va soltando cosas de la época, como nieve, murciélagos, confeti, pétalos, hojas o gotas (`sparks.ts`). Su bocadillo saluda según la fecha.
 - **Consecuencias:** del 7 de enero al 20 de marzo, salvo San Valentín y Carnaval, va sin disfraz. Con «reducir movimiento» no se puede lanzar, así que tampoco suelta nada.
+
+## 27. Listas personales: «en casa de X» sale de la lista de X
+**Estado:** Aceptada, en la rama `listas-personales`. Sin probar con cuentas reales (faltan los tests de integración).
+
+- **Contexto:** una sola cuenta guardaba los juegos de todo el grupo, repartidos por casas escritas a mano. Cada persona nueva empezaba con esos mismos 42 juegos.
+- **Decisión:** cada cuenta tiene su lista y empieza vacía (los juegos de ejemplo quedan solo para la demo sin cuenta). Dos personas **comparten listas** cuando se han añadido la una a la otra y ninguna tiene la colección en privado; entonces los juegos de la otra aparecen como «Casa de Nombre» en el filtro de lugar, en «Qué jugamos», en el dado, al apuntar partidas y en el conector de Claude/ChatGPT. Los juegos ajenos se abren solo para leer. No hace falta SQL: la base de datos ya decide quién ve qué colección, y la app solo junta lo que puede leer (`src/domain/lists.ts`).
+- **Alternativas:** un paso aparte de «aceptar compartir» (más control, un paso más por cada amistad); que baste con poder ver la lista del otro (mezclaría listas de gente que no te ha añadido).
+- **Consecuencias:** en «Lugares» hay una opción para quedarse solo con las casas propias, que descarga antes una copia. Las cuentas que ya existían conservan los juegos de ejemplo hasta que cada una los quite. Los lugares a mano siguen existiendo para las casas de uno mismo.
+
+## 28. Mi baúl: estanterías, baúles y fotos de cada caja
+**Estado:** Aceptada, en la rama `listas-personales`. Falta ejecutar `sql/game-photos.sql`; la subida de fotos no se ha probado contra Supabase.
+
+- **Contexto:** se quería ver la colección como está guardada de verdad, con foto de la portada y del reverso.
+- **Decisión:** cada juego guarda en sus propios datos dónde está (`shelf`: nombre y tipo, estantería o baúl) y las rutas de sus fotos (`photos`), así no hay tabla nueva ni cambia la sincronización. Una estantería existe mientras tenga algún juego. Las fotos se reducen en el dispositivo (1.000 px, unos 100 KB) y van a un almacén privado cuyo permiso de lectura es el mismo que el de la colección.
+- **Alternativas:** una tabla de estanterías (permitiría estanterías vacías, a cambio de más SQL y más sincronización); guardar las fotos solo en el dispositivo (nadie más las vería).
+- **Consecuencias:** las direcciones de las fotos caducan a la hora y se piden de nuevo solas. Borrar un juego o la cuenta borra sus fotos. La cámara dentro de la APK está sin probar.
+
+## 29. Catálogo propio con datos abiertos, sin esperar a BGG
+**Estado:** Aceptada, en la rama `listas-personales`.
+
+- **Contexto:** el catálogo de BoardGameGeek necesita un token que aún no tenemos, y sin él no hay sugerencias al añadir un juego.
+- **Decisión:** unos 1.000 juegos conocidos sacados de Wikidata (licencia CC0) con `scripts/catalog-wikidata.py`, guardados en `src/content/catalog.json` y cargados solo al escribir un nombre. «Conocido» significa cuántas Wikipedias tienen artículo del juego: no existe un ranking de popularidad en datos abiertos. Lo que Wikidata no sabe se deja vacío (567 tienen jugadores, 214 duración; la dureza y los estilos son datos de BGG).
+- **Alternativas:** escribir la lista de memoria (datos inventados); esperar al token (bloquea la función).
+- **Consecuencias:** cuando haya token, BGG completa la ficha del juego elegido. Las carátulas dibujadas van por tandas: la primera son 50 (`scripts/covers/catalog.mjs`); el resto usa la ilustración automática.

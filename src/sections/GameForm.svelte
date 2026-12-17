@@ -67,6 +67,9 @@
       ...(bggId ? { bggId } : {}),
       // Its expansions are edited from the game's sheet: keep them.
       ...(game?.expansions ? { expansions: game.expansions } : {}),
+      // So are its place in Mi baúl and its photos.
+      ...(game?.shelf ? { shelf: game.shelf } : {}),
+      ...(game?.photos ? { photos: game.photos } : {}),
     };
     if (!saved.name) return void (status = 'Escribe el nombre del juego.');
     if (app.games.some(g => g.id !== saved.id && nameKey(g.name) === nameKey(saved.name))) {

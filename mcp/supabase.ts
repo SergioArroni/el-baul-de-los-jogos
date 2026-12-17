@@ -1,6 +1,7 @@
 // The production BaulData port: reads Supabase *as the caller* (their token goes in
 // every request), so RLS returns exactly what they may see — the same as in the app.
 import { createClient } from '@supabase/supabase-js';
+import { poolGames, type FriendList } from '../src/domain/lists';
 import { normalizeGamePlace, type StoredGame } from '../src/domain/seed';
 import type { Friend, Group, Play } from '../src/domain/types';
 import { BaulError, type Account, type BaulData } from './server';
@@ -46,6 +47,27 @@ export function supabaseData(token: string, env: Record<string, string | undefin
     throw new BaulError('No se pudo leer El Baúl ahora mismo. Inténtalo de nuevo en un momento.');
   };
 
+  /** Lists of the friends who share with this account: they added each other and neither hides the collection. */
+  async function friendLists(me: string, friends: Friend[]): Promise<FriendList[]> {
+    const linked = friends.filter(friend => friend.userId);
+    if (!linked.length) return [];
+    const ids = linked.map(friend => friend.userId!);
+    const [links, hidden, mine] = await Promise.all([
+      db.from('friend_links').select('owner_id').eq('friend_id', me).in('owner_id', ids),
+      db.from('profiles').select('user_id').in('user_id', ids).eq('collection_visibility', 'private'),
+      db.from('profiles').select('collection_visibility').eq('user_id', me).maybeSingle(),
+    ]);
+    if (links.error || mine.data?.collection_visibility === 'private') return [];
+    const mutual = links.data.map(row => row.owner_id as string).filter(id => !hidden.data?.some(row => row.user_id === id));
+    if (!mutual.length) return [];
+    const games = await db.from('games').select('user_id,data').in('user_id', mutual);
+    if (games.error) return [];
+    return linked.filter(friend => mutual.includes(friend.userId!)).map(friend => ({
+      userId: friend.userId!, name: friend.name,
+      games: games.data.filter(row => row.user_id === friend.userId).map(row => completeGame(row.data)),
+    }));
+  }
+
   // Each request builds a fresh port, so caching inside it only lasts one tool call.
   let account: Promise<Account> | undefined;
   return {
@@ -65,11 +87,14 @@ export function supabaseData(token: string, env: Record<string, string | undefin
         db.from('friends').select('data'),
       ]);
       for (const result of [games, groups, friends]) if (result.error) fail(result.error);
+      const own = (games.data ?? []).map(row => completeGame(row.data));
+      const list = (friends.data ?? []).map(row => row.data as Friend);
       return {
-        games: (games.data ?? []).map(row => completeGame(row.data)),
+        games: own,
+        pool: poolGames(own, await friendLists(me.id, list).catch(() => [])),
         // RLS also returns groups other people shared with this account; mark them like the app does.
         groups: (groups.data ?? []).map(row => (row.user_id === me.id ? row.data : { ...row.data, _shared: true, _ownerId: row.user_id }) as Group),
-        friends: (friends.data ?? []).map(row => row.data as Friend),
+        friends: list,
       };
     },
 

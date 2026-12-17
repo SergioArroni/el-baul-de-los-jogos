@@ -16,6 +16,11 @@ Al terminarla, se borra de aquí.
 - **Ejecutar `sql/game-photos.sql`** en Supabase (después de `harden-policies.sql`): el almacén privado de las fotos de «Mi baúl».
   Sin él, colocar juegos en estanterías funciona, pero subir fotos da error. Probado en local.
 - **Probar la cámara dentro de la APK** en «Mi baúl» (el selector de foto es el del sistema; en la web funciona).
+- **Rama `listas-personales`** (listas personales, Mi baúl, catálogo propio): pasar los tests de integración con Docker antes de
+  llevarla a `dev`. `tests/integration/lists.spec.ts` y el cambio en `sync.spec.ts` no se han ejecutado nunca, y otros tests
+  de integración podían contar con los 42 juegos de ejemplo.
+- **Carátulas del catálogo:** hechas 50 de unas 1.000; seguir por tandas de 50 en `scripts/covers/catalog.mjs`.
+- **Juegos de amigos:** hoy se abren solo para leer; falta poder apuntar una partida desde su ficha.
 - **Repaso de bugs del 2026-12-16, por decidir:** que los cambios hechos sin conexión no se pierdan al reabrir la app;
   que el conector de Claude/ChatGPT sea de solo lectura de verdad (hoy lo promete la pantalla, no la base de datos);
   límites de la búsqueda de amigos por correo y del acceso por apodo; renombrar un juego no arrastra sus partidas;

@@ -367,6 +367,13 @@ test('Mi baúl: games go on shelves and chests you name, and stay there', async 
   await page.keyboard.press('Escape');
   await expect(chest.getByRole('button')).toHaveCount(2);
 
+  // Editing the game from the catalog leaves it where it was.
+  await page.getByRole('button', { name: 'Volver a la colección' }).click();
+  await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
+  await page.getByLabel('Notas / expansiones / grupo ideal').fill('Editado');
+  await page.getByRole('button', { name: 'Guardar juego' }).click();
+
   await page.reload();
   await page.getByRole('button', { name: 'Mi baúl' }).click();
   await expect(page.getByRole('region', { name: 'Baúl de las fiestas' }).getByRole('button')).toHaveCount(2);

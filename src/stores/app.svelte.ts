@@ -13,6 +13,7 @@ import { isNative } from '../platform/native';
 import { groupKey } from '../domain/groups';
 import { houseOf, keepPlaces, poolGames, type FriendList } from '../domain/lists';
 import { signedOutPage } from '../domain/routes';
+import { OWN_PLACES } from '../domain/seed';
 import { playStats } from '../domain/stats';
 import { nameKey } from '../domain/text';
 import type {
@@ -70,7 +71,7 @@ class AppStore {
   /** Your games plus your friends' ones: what there is to choose from when you get together. */
   pool = $derived(poolGames(this.games, this.friendLists));
   /** Where a game can be: your places and your friends' houses. */
-  placeNames = $derived([...this.places.map(place => place.name), ...this.friendLists.map(list => houseOf(list.name))]);
+  placeNames = $derived([...new Set([...this.places.map(place => place.name), ...this.friendLists.map(list => houseOf(list.name))])]);
   pendingRequests = $derived(this.friendRequests.filter(r => !this.friends.some(f => f.userId === r.owner_id)));
 
   private cloud: CloudSync | null = null;
@@ -128,8 +129,9 @@ class AppStore {
     try {
       const result = await this.cloud.load();
       if (result.empty) {
-        // First sign-in: upload what was in this browser (without friends, which were never synced before).
-        const local = { ...this.collection, friends: [], groups: this.groups.filter(g => !g._shared) };
+        // A new account starts with an empty list and its own house: whatever this browser held
+        // (the demo's example games) is not this person's collection.
+        const local: Collection = { games: [], groups: [], friends: [], places: OWN_PLACES.map(place => ({ ...place })) };
         await this.cloud.save(local);
         this.useCollection({ ...local, groups: [...local.groups, ...result.collection.groups] });
       } else {

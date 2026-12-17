@@ -76,8 +76,11 @@
     status = 'Subiendo la foto…';
     try {
       const path = await uploadPhoto(app.user.id, game.id, which, await toPhoto(file));
-      const old = game.photos?.[which];
-      app.upsertGame({ ...game, photos: { ...game.photos, [which]: path } });
+      // The upload takes a moment: save onto the game as it is now, not as it was.
+      const now = app.games.find(other => other.id === game.id);
+      if (!now) return void (await removePhotos([path]).catch(error => console.warn(error)));
+      const old = now.photos?.[which];
+      app.upsertGame({ ...now, photos: { ...now.photos, [which]: path } });
       side = which;
       status = '';
       if (old) await removePhotos([old]).catch(error => console.warn(error));

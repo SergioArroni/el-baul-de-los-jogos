@@ -27,7 +27,9 @@
     timer = setTimeout(async () => {
       const [mine, bgg] = await Promise.all([ownCatalog(), app.user ? searchCatalog(text) : []]);
       if (text !== query.trim()) return;
-      const ours: Hit[] = searchOwnCatalog(mine, text).map((game, i) => ({ bggId: game.b ?? -1 - i, name: game.n, year: game.y ?? null, own: game }));
+      // Two entries can share a BGG id (editions): the first one stands for both.
+      const ours: Hit[] = searchOwnCatalog(mine, text).map((game, i) => ({ bggId: game.b ?? -1 - i, name: game.n, year: game.y ?? null, own: game }))
+        .filter((hit, i, all) => all.findIndex(other => other.bggId === hit.bggId) === i);
       hits = [...ours, ...bgg.filter(hit => !ours.some(o => o.bggId === hit.bggId))].slice(0, 10);
     }, 300);
     return () => clearTimeout(timer);

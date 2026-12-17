@@ -87,8 +87,8 @@ export default {
     <path d="M92 86a56 56 0 0 1 60-14" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.7"/>`),
 
   scrabble: cover({ from: '#2a9d8f', to: '#1d3557', light: '#fefae0' }, `
-    ${[['J', 60, 120, -8], ['O', 120, 112, 4], ['G', 180, 118, -4], ['O', 240, 110, 7], ['S', 150, 190, -3]].map(([l, x, y, r]) => tile(x, y, 54, 54, '#f2cc8f', letter(l, 34, '#3d2c2e'), r)).join('')}
-    ${tile(90, 196, 54, 54, '#e9c46a', letter('A', 34, '#3d2c2e'), 6)}${tile(210, 190, 54, 54, '#e9c46a', letter('R', 34, '#3d2c2e'), -6)}
+    ${[['J', 60, 120, -8], ['O', 120, 112, 4], ['G', 180, 118, -4], ['O', 240, 110, 7], ['C', 150, 190, -3]].map(([l, x, y, r]) => tile(x, y, 54, 54, '#f2cc8f', letter(l, 34, '#3d2c2e'), r)).join('')}
+    ${tile(90, 196, 54, 54, '#e9c46a', letter('O', 34, '#3d2c2e'), 6)}${tile(210, 190, 54, 54, '#e9c46a', letter('A', 34, '#3d2c2e'), -6)}
     ${sparkle(40, 60, 10, '#fff')}${sparkle(262, 240, 12, '#fefae0')}`),
 
   ajedrez: cover({ from: '#495057', to: '#161a1d', light: '#f8f9fa' }, `
@@ -110,7 +110,7 @@ export default {
 
   uno: cover({ from: '#22223b', to: '#0b090a', light: '#ffffff', glowY: 160 }, `
     ${[['#e63946', -26, 92, '7'], ['#ffbe0b', -9, 128, '2'], ['#06a77d', 9, 170, '+2'], ['#3a86ff', 26, 208, '0']].map(([c, r, x, t]) =>
-    card(x, 156, 92, 138, r, c, `<ellipse rx="34" ry="54" fill="#fffdf7" transform="rotate(28)"/>${letter(t, 40, c)}`)).join('')}`),
+    card(x, 156, 92, 138, r, '#fffdf7', `<rect x="-38" y="-61" width="76" height="122" rx="8" fill="${c}"/>${letter(t, 44, '#fffdf7')}`)).join('')}`),
 
   domino: cover({ from: '#264653', to: '#14213d', light: '#e9c46a' }, `
     ${domino(92, 150, 6, 3, -16)}${domino(160, 140, 3, 5, 6)}${domino(226, 164, 5, 1, 24)}
@@ -248,7 +248,7 @@ export default {
     ${[[60, -14], [104, -6], [150, 0], [196, 6], [240, 14]].map(([x, r], i) => `<path d="M${x} 276c-10-40 14-56 4-90s14-48 8-70" stroke="#1a759f" stroke-width="${22 - Math.abs(i - 2) * 3}" stroke-linecap="round" fill="none" transform="rotate(${r} ${x} 276)"/>${[230, 200, 170].map(y => `<circle cx="${x + (y % 60 ? 4 : -2)}" cy="${y}" r="4" fill="#52b69a" transform="rotate(${r} ${x} 276)"/>`).join('')}`).join('')}`),
 
   'the-mind': cover({ from: '#3c096c', to: '#10002b', light: '#ff9e00' }, `
-    ${[['12', -24, 92], ['38', -8, 132], ['57', 8, 172], ['99', 24, 212]].map(([t, r, x]) => card(x, 156, 84, 126, r, '#fffdf7', letter(t, 38, '#3c096c'))).join('')}
+    ${[['12', -20, 78], ['57', 0, 150], ['99', 20, 222]].map(([t, r, x]) => card(x, 160, 78, 118, r, '#fffdf7', letter(t, 36, '#3c096c'))).join('')}
     <g transform="translate(150 52)"><ellipse rx="46" ry="24" fill="none" stroke="#ff9e00" stroke-width="5"/><circle r="13" fill="#ff9e00"/><circle r="5" fill="#10002b"/></g>${sparkle(48, 70, 9, '#ff9e00')}${sparkle(254, 74, 9, '#ff9e00')}`),
 
   saboteur: cover({ from: '#582f0e', to: '#1b1b1e', light: '#ffd60a' }, `

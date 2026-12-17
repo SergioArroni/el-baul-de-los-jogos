@@ -23,7 +23,8 @@ export interface Account {
 /** Everything the tools may read, already limited to what the caller is allowed to see. */
 export interface BaulData {
   account(): Promise<Account>;
-  collection(): Promise<{ games: Game[]; groups: Group[]; friends: Friend[] }>;
+  /** `pool` adds the games of the friends who share lists ("Casa de …"); own games only when missing. */
+  collection(): Promise<{ games: Game[]; groups: Group[]; friends: Friend[]; pool?: Game[] }>;
   plays(): Promise<Play[]>;
 }
 
@@ -101,11 +102,17 @@ export function buildServer(data: BaulData): McpServer {
       search: z.string().optional().describe('Texto a buscar en el nombre, los estilos o las notas.'),
       style: z.string().optional().describe('Estilo exacto, por ejemplo "Cooperativo" o "Fiesta".'),
       players: z.number().int().min(1).max(30).optional().describe('Solo juegos que admitan exactamente este número de personas.'),
+      place: z.string().optional().describe('Lugar: uno de los del usuario o la casa de un amigo que comparte su lista, por ejemplo "Casa de Enzo".'),
     }),
     annotations: READ_ONLY,
-  }, async ({ search, style, players }) => {
-    const { games } = await data.collection();
-    const list = filterGames(games, { search: search ?? '', type: style ?? '', players: players ?? 0, place: '' });
+  }, async ({ search, style, players, place }) => {
+    const { games, pool = games } = await data.collection();
+    // With a place, friends' lists count too; the place is matched loosely ("enzo" finds "Casa de Enzo").
+    const wanted = nameKey(place ?? '');
+    const places = [...new Set(pool.flatMap(game => game.locations))];
+    const where = wanted ? places.find(name => nameKey(name) === wanted) ?? places.find(name => nameKey(name).includes(wanted)) : '';
+    if (wanted && !where) return text(`No hay ningún lugar llamado «${place}». Lugares: ${places.join(', ') || 'ninguno'}.`);
+    const list = filterGames(where ? pool : games, { search: search ?? '', type: style ?? '', players: players ?? 0, place: where ?? '' });
     return text(list.length ? `${countGames(list.length)}:\n${list.map(formatGame).join('\n')}` : 'No hay juegos que coincidan.');
   });
 
@@ -136,7 +143,8 @@ export function buildServer(data: BaulData): McpServer {
     }),
     annotations: READ_ONLY,
   }, async ({ players, group: groupName, style, difficulty, max_minutes, place }) => {
-    const [{ games, groups, friends }, plays, account] = await Promise.all([data.collection(), data.plays(), data.account()]);
+    const [{ games: own, pool, groups, friends }, plays, account] = await Promise.all([data.collection(), data.plays(), data.account()]);
+    const games = pool ?? own;
     const group = groupName?.trim() ? findGroup(groups, groupName) : undefined;
     const members = group ? groupMembers(group, friends) : [];
     const count = players ?? (members.length ? members.length + 1 : group?.size ?? 0);
