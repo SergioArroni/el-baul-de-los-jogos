@@ -35,7 +35,7 @@
 
   /** A game picked from the catalog fills the form; anything can still be edited. */
   function fill(draft: GameDraft) {
-    bggId = draft.bggId;
+    bggId = draft.bggId || undefined;
     form = { ...form, name: draft.name, players: draft.players || form.players, types: draft.types.join(', ') || form.types,
       weight: draft.weight ? String(draft.weight) : form.weight, duration: draft.duration ? String(draft.duration) : form.duration };
   }

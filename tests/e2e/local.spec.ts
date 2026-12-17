@@ -372,3 +372,14 @@ test('Mi baúl: games go on shelves and chests you name, and stay there', async 
   await expect(page.getByRole('region', { name: 'Baúl de las fiestas' }).getByRole('button')).toHaveCount(2);
   await expect(page.getByRole('region', { name: 'Sin colocar' }).getByRole('button')).toHaveCount(40);
 });
+
+test('typing a well-known game suggests it from our own catalog and fills in what is known', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir juego' }).click();
+  await page.getByLabel('Nombre *').fill('wingsp');
+  await page.getByRole('listbox', { name: 'Juegos del catálogo' }).getByRole('option', { name: /Wingspan/ }).click();
+  await expect(page.getByLabel('Nombre *')).toHaveValue('Wingspan');
+  await expect(page.getByLabel('Jugadores (mín.–máx.)')).toHaveValue('1–7');
+  await expect(page.getByRole('listbox', { name: 'Juegos del catálogo' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Guardar juego' }).click();
+  await expect(covers(page)).toHaveCount(43);
+});

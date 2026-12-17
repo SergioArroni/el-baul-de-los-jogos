@@ -3,6 +3,8 @@ import { gameArt } from '../../src/domain/art';
 import { arrangeBaul, shelvesOf } from '../../src/domain/baul';
 import { buildShelves, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
 import { groupKey, groupMembers, groupWithMembers, playGroupKey, splitGroupKey } from '../../src/domain/groups';
+import { ownDraft, searchOwnCatalog, type OwnGame } from '../../src/domain/own-catalog';
+import ownCatalog from '../../src/content/catalog.json';
 import { maxPlayers, playerRange, supports } from '../../src/domain/players';
 import { houseOf, keepPlaces, poolGames } from '../../src/domain/lists';
 import { recommend } from '../../src/domain/recommend';
@@ -347,5 +349,28 @@ describe('mi baúl', () => {
   it('calls the only group "Tus juegos" while nothing is placed', () => {
     expect(arrangeBaul([games[3]]).map(c => c.name)).toEqual(['Tus juegos']);
     expect(arrangeBaul([])).toEqual([]);
+  });
+});
+
+
+describe('own catalog', () => {
+  const games = ownCatalog as OwnGame[];
+
+  it('holds about a thousand games, each with a name and none repeated', () => {
+    expect(games.length).toBeGreaterThanOrEqual(900);
+    expect(games.every(g => g.n.trim())).toBe(true);
+    expect(new Set(games.map(g => g.n.toLowerCase())).size).toBe(games.length);
+  });
+
+  it('finds games by part of the name, ignoring accents, with names that start with it first', () => {
+    const list: OwnGame[] = [{ n: 'Los Colonos de Catán', a: 'Catan', b: 13 }, { n: 'Catan Dice Game' }, { n: 'Azul', p: '2–4', y: 2017, b: 230802 }];
+    expect(searchOwnCatalog(list, 'catan').map(g => g.n)).toEqual(['Los Colonos de Catán', 'Catan Dice Game']);
+    expect(searchOwnCatalog(list, 'colonos')).toHaveLength(1);
+    expect(searchOwnCatalog(list, 'az')).toEqual([]);
+    expect(searchOwnCatalog(games, 'scythe')[0]).toMatchObject({ n: 'Scythe', p: '1–5' });
+  });
+
+  it('fills the form with what is known and leaves the rest empty', () => {
+    expect(ownDraft({ n: 'Azul', p: '2–4', y: 2017, b: 230802 })).toEqual({ bggId: 230802, name: 'Azul', players: '2–4', duration: null, weight: null, types: [] });
   });
 });
