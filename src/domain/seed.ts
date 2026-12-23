@@ -83,5 +83,27 @@ export const seedGames = (): Game[] =>
 export const withDefaultPlaces = (places: Place[], initial: Place[] = INITIAL_PLACES): Place[] =>
   (places.length ? places : initial).map(place => ({ ...place }));
 
-/** What an account starts with: its own house. The group's places above are only for the demo. */
-export const OWN_PLACES: Place[] = [{ id: 'place-home', name: 'Mi casa' }];
+/** Each account's own place, created on first sign-in. The group's places above are only for the demo. */
+export const HOME_ID = 'place-home';
+export const homeName = (nickname?: string | null): string => (nickname?.trim() ? `Ludoteca de ${nickname.trim()}` : 'Mi ludoteca');
+
+/** Names the app gave the home place itself, so they follow the nickname ("Mi casa" was the first one). */
+const automatic = (name: string) => name === 'Mi casa' || name === 'Mi ludoteca' || name.startsWith('Ludoteca de ');
+
+/**
+ * Every account has its own place first, "Ludoteca de {apodo}": added when missing, and renamed
+ * (with its games) when the nickname changes. Null when there is nothing to change.
+ */
+export function withHome(places: Place[], games: Game[], nickname?: string | null): { places: Place[]; games: Game[] } | null {
+  const name = homeName(nickname);
+  const home = places.find(place => place.id === HOME_ID);
+  if (!home) {
+    if (places.some(place => place.name === name)) return null;
+    return { places: [{ id: HOME_ID, name }, ...places], games };
+  }
+  if (home.name === name || !automatic(home.name) || !nickname?.trim() || places.some(place => place.name === name)) return null;
+  return {
+    places: places.map(place => (place === home ? { ...place, name } : place)),
+    games: games.map(game => (game.locations.includes(home.name) ? { ...game, locations: game.locations.map(at => (at === home.name ? name : at)) } : game)),
+  };
+}

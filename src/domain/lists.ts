@@ -9,8 +9,8 @@ export interface FriendList {
   games: Game[];
 }
 
-/** How a friend's list shows up among the places: "Casa de Enzo". */
-export const houseOf = (name: string): string => 'Casa de ' + name;
+/** How a friend's list shows up among the places: "Ludoteca de Enzo", like each one's own place. */
+export const houseOf = (name: string): string => 'Ludoteca de ' + name;
 
 /**
  * Your games plus the ones in your friends' lists, to choose what to play together.

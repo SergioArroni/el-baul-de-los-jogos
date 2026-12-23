@@ -3,6 +3,7 @@
   import Modal from '../components/Modal.svelte';
   import { downloadBackup } from '../data/backup-file';
   import { keepPlaces } from '../domain/lists';
+  import { HOME_ID } from '../domain/seed';
   import { nameKey } from '../domain/text';
   import type { Place } from '../domain/types';
   import { app, uid } from '../stores/app.svelte';
@@ -48,12 +49,13 @@
   // those people's lists. This takes them out of yours, after saving a copy.
   let mine = $state<string[]>([]);
   let keepStatus = $state('');
-  const leaving = $derived(keepPlaces(app.games, app.places, mine).removed);
+  // Your own ludoteca always stays.
+  const keep = $derived([HOME_ID, ...mine]);
+  const leaving = $derived(keepPlaces(app.games, app.places, keep).removed);
 
   async function keepMine() {
     keepStatus = '';
-    if (!mine.length) return void (keepStatus = 'Marca al menos un lugar que sea tuyo.');
-    const others = app.places.filter(place => !mine.includes(place.id)).map(place => place.name);
+    const others = app.places.filter(place => !keep.includes(place.id)).map(place => place.name);
     const ok = await askConfirm({
       title: '¿Quedarte solo con tus juegos?',
       text: `${leaving.length === 1 ? 'Sale 1 juego' : `Salen ${leaving.length} juegos`} de tu lista y se ${others.length === 1 ? 'quita el lugar' : 'quitan los lugares'} ${others.join(', ')}. Antes se descarga una copia de seguridad con todo, por si quieres recuperarlo. Las partidas jugadas no se tocan.`,
@@ -62,7 +64,7 @@
     if (!ok) return;
     downloadBackup(app.collection, 'el-baul-antes-de-listas-personales.json');
     const count = leaving.length;
-    app.keepOnlyPlaces(mine);
+    app.keepOnlyPlaces(keep);
     mine = [];
     keepStatus = `Hecho: ${count === 1 ? 'ha salido 1 juego' : `han salido ${count} juegos`} de tu lista. La copia está en tus descargas.`;
   }
@@ -80,8 +82,8 @@
         {#each app.places as place (place.id)}
           <tr><td><strong><Icon name="pin" /> {place.name}</strong></td><td>{gamesAt(place)}</td>
             <td class="place-actions">
-              <!-- The last one stays: a collection with no places would get the starting ones back. -->
-              {#if app.places.length > 1}<button type="button" class="btn ghost small" aria-label="Eliminar {place.name}" onclick={() => remove(place)}>Eliminar</button>{/if}
+              <!-- Your own ludoteca stays: it is where your games are unless you say otherwise. -->
+              {#if place.id !== HOME_ID && app.places.length > 1}<button type="button" class="btn ghost small" aria-label="Eliminar {place.name}" onclick={() => remove(place)}>Eliminar</button>{/if}
             </td></tr>
         {:else}
           <tr><td colspan="3">Todavía no hay lugares.</td></tr>
@@ -97,10 +99,11 @@
         <fieldset class="mine-places">
           <legend>¿Qué lugares son tuyos?</legend>
           {#each app.places as place (place.id)}
-            <label><input type="checkbox" value={place.id} bind:group={mine} /> {place.name}</label>
+            {#if place.id === HOME_ID}<label><input type="checkbox" checked disabled /> {place.name}</label>
+            {:else}<label><input type="checkbox" value={place.id} bind:group={mine} /> {place.name}</label>{/if}
           {/each}
         </fieldset>
-        {#if mine.length}<p class="details">{leaving.length === 1 ? 'Saldría 1 juego' : `Saldrían ${leaving.length} juegos`} de tu lista{leaving.length ? ': ' + leaving.slice(0, 6).map(game => game.name).join(', ') + (leaving.length > 6 ? '…' : '') : ''}.</p>{/if}
+        {#if keep.length}<p class="details">{leaving.length === 1 ? 'Saldría 1 juego' : `Saldrían ${leaving.length} juegos`} de tu lista{leaving.length ? ': ' + leaving.slice(0, 6).map(game => game.name).join(', ') + (leaving.length > 6 ? '…' : '') : ''}.</p>{/if}
         <button type="button" class="btn secondary" onclick={keepMine}>Quedarme solo con mis juegos</button>
       {/if}
       <p class="notice" role="status">{keepStatus}</p>

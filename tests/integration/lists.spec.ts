@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { resetData, sql } from '../stack/stack.mjs';
 import { go, openAs, users } from './helpers';
 
-// Personal lists: a friend's games count as "Casa de …" only while both added each other
+// Personal lists: a friend's games count as "Ludoteca de …" only while both added each other
 // and neither hides the collection. Each step depends on the previous one.
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(() => {
@@ -25,21 +25,25 @@ test('an account with nothing saved starts with an empty list', async ({ browser
   const page = await openAs(browser, 'd');
   await expect(page.getByText('Tu baúl está vacío.')).toBeVisible();
   await expect(page.locator('.cover')).toHaveCount(0);
+  // Its only place is its own ludoteca, named after the nickname, and it is saved.
+  await page.getByRole('button', { name: 'Gestionar lugares' }).click();
+  await expect(page.getByRole('cell', { name: 'Ludoteca de usuario_d' })).toBeVisible();
+  await expect.poll(() => sql(`select data->>'name' from public.places where user_id = '${users.d.id}'`, { admin: true }).trim()).toBe('Ludoteca de usuario_d');
 });
 
 test('adding a friend is not enough: until they add you back, their list is not yours to use', async ({ browser }) => {
   const page = await openAs(browser, 'a');
-  await expect(page.getByLabel(placeFilter).getByRole('option', { name: 'Casa de Berta' })).toHaveCount(0);
+  await expect(page.getByLabel(placeFilter).getByRole('option', { name: 'Ludoteca de Berta' })).toHaveCount(0);
   await go(page, 'Comunidad');
   await expect(page.locator('.groupcard', { hasText: 'Berta' })).toContainText('Aún no compartís listas');
 });
 
-test('once both added each other, their games show up as "Casa de …", read-only', async ({ browser }) => {
+test('once both added each other, their games show up as "Ludoteca de …", read-only', async ({ browser }) => {
   sql(`insert into public.friend_links(owner_id, friend_id) values ('${users.b.id}', '${users.a.id}');`, { admin: true });
   const page = await openAs(browser, 'a');
   // Your own collection is still only yours.
   await expect(page.locator('.cover-grid .cover')).toHaveCount(1);
-  await page.getByLabel(placeFilter).selectOption('Casa de Berta');
+  await page.getByLabel(placeFilter).selectOption('Ludoteca de Berta');
   // Catan (both have it) and Azul (only hers, with the same id as your Catan).
   await expect(page.locator('.cover-grid .cover')).toHaveCount(2);
   await page.locator('.cover-grid .cover', { hasText: 'Azul' }).click();
@@ -51,7 +55,7 @@ test('once both added each other, their games show up as "Casa de …", read-onl
 
   // The recommender chooses among both lists.
   await go(page, 'Qué jugamos');
-  await page.getByLabel('¿Dónde vais a jugar?').selectOption('Casa de Berta');
+  await page.getByLabel('¿Dónde vais a jugar?').selectOption('Ludoteca de Berta');
   await page.getByLabel('¿Cuántas personas?').fill('3');
   await page.getByRole('button', { name: 'Encontrar juegos' }).click();
   await expect(page.locator('.reco-pick', { hasText: 'Azul' })).toBeVisible();
@@ -65,7 +69,7 @@ test('once both added each other, their games show up as "Casa de …", read-onl
 test('a friend who makes the collection private stops sharing', async ({ browser }) => {
   sql(`update public.profiles set collection_visibility = 'private' where user_id = '${users.b.id}';`, { admin: true });
   const page = await openAs(browser, 'a');
-  await expect(page.getByLabel(placeFilter).getByRole('option', { name: 'Casa de Berta' })).toHaveCount(0);
+  await expect(page.getByLabel(placeFilter).getByRole('option', { name: 'Ludoteca de Berta' })).toHaveCount(0);
   await go(page, 'Comunidad');
   await expect(page.locator('.groupcard', { hasText: 'Berta' })).toContainText('Aún no compartís listas');
 });

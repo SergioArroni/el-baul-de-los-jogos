@@ -1,6 +1,6 @@
 <script lang="ts">
   import { downloadBackup } from '../data/backup-file';
-  import { normalizeGamePlace, OWN_PLACES, withDefaultPlaces } from '../domain/seed';
+  import { normalizeGamePlace } from '../domain/seed';
   import { withoutRepeats } from '../domain/text';
   import type { Game, Place } from '../domain/types';
   import { app } from '../stores/app.svelte';
@@ -23,7 +23,7 @@
         games: withoutRepeats<Game>(data.games.map(normalizeGamePlace)),
         groups: data.groups.filter((g: { _shared?: boolean }) => !g._shared),
         friends: Array.isArray(data.friends) ? data.friends : [],
-        places: withDefaultPlaces(withoutRepeats<Place>(Array.isArray(data.places) ? data.places : []), OWN_PLACES),
+        places: withoutRepeats<Place>(Array.isArray(data.places) ? data.places : []),
       });
       status = 'Copia importada correctamente.';
     } catch {

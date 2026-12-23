@@ -1,4 +1,4 @@
-import { INITIAL_PLACES, normalizeGamePlace, OWN_PLACES, seedGames, withDefaultPlaces } from '../domain/seed';
+import { INITIAL_PLACES, normalizeGamePlace, seedGames, withDefaultPlaces } from '../domain/seed';
 import { demoMode } from './client';
 import type { Friend, Game, Group, Place } from '../domain/types';
 
@@ -30,7 +30,7 @@ export function loadLocal(): Collection {
     games: (Array.isArray(games) ? games : demoMode ? seedGames() : []).map(normalizeGamePlace),
     groups: read<Group[]>(KEYS.groups) ?? [],
     friends: read<Friend[]>(KEYS.friends) ?? [],
-    places: withDefaultPlaces(read<Place[]>(KEYS.places) ?? [], demoMode ? INITIAL_PLACES : OWN_PLACES),
+    places: withDefaultPlaces(read<Place[]>(KEYS.places) ?? [], demoMode ? INITIAL_PLACES : []),
   };
 }
 

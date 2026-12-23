@@ -132,6 +132,7 @@
       if (app.user) await updateNickname(app.user.id, value);
       else localSetting.set('ludoteca_nickname', value);
       app.nickname = value;
+      app.ensureHome();
       status = 'Perfil guardado.';
     } catch (error) {
       status = (error as Error).message;

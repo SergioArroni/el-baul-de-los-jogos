@@ -3,7 +3,8 @@
   import Modal from '../components/Modal.svelte';
   import type { GameDraft } from '../data/catalog';
   import { findInLibrary } from '../content/library';
-  import { expansionNamed, mergeInto } from '../domain/expansions';
+  import { expansionNamed, expansionsOf, mergeInto } from '../domain/expansions';
+  import { hasRules, knownExpansions } from '../domain/game-info';
   import { nameKey } from '../domain/text';
   import type { Game } from '../domain/types';
   import { untrack } from 'svelte';
@@ -17,6 +18,11 @@
   const placeNames = $derived([...new Set([...app.places.map(place => place.name), ...(game?.locations ?? [])])]);
   let status = $state('');
   let bggId = $state<number | undefined>();
+  /** Known expansions ticked as owned; the ones added by hand in the sheet are kept apart. */
+  let owned = $state<string[]>([]);
+  let handAdded: string[] = [];
+  const rules = $derived(hasRules(form.name.trim()));
+  const extras = $derived(knownExpansions(form.name.trim()));
 
   // Typing an expansion of a game you already have: it can go inside that game instead.
   const inside = $derived.by(() => {
@@ -47,6 +53,9 @@
   function reset() {
     status = '';
     bggId = game?.bggId;
+    const views = game ? expansionsOf(game) : [];
+    owned = views.filter(view => view.slug && view.owned).map(view => view.name);
+    handAdded = views.filter(view => !view.slug).map(view => view.name);
     form = game
       ? { name: game.name, players: game.players ?? '', types: game.types.join(', '), weight: String(game.weight ?? ''),
           duration: String(game.duration ?? ''), locations: [...game.locations], notes: game.notes ?? '' }
@@ -55,6 +64,7 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
+    const expansions = [...extras.filter(name => owned.includes(name)), ...handAdded];
     const saved: Game = {
       id: game?.id ?? uid(),
       name: form.name.trim(),
@@ -65,8 +75,7 @@
       locations: placeNames.filter(name => form.locations.includes(name)),
       notes: form.notes.trim(),
       ...(bggId ? { bggId } : {}),
-      // Its expansions are edited from the game's sheet: keep them.
-      ...(game?.expansions ? { expansions: game.expansions } : {}),
+      ...(expansions.length ? { expansions } : {}),
       // So are its place in Mi baúl and its photos.
       ...(game?.shelf ? { shelf: game.shelf } : {}),
       ...(game?.photos ? { photos: game.photos } : {}),
@@ -85,6 +94,17 @@
   <form onsubmit={submit}>
     <div class="formgrid">
       <div class="field"><label for="gName">Nombre *</label><input id="gName" required maxlength="100" autocomplete="off" bind:value={form.name} /><CatalogSuggest query={form.name} onpick={fill} />
+        {#if rules || extras.length}
+          <div class="known-info">
+            {#if rules}<p class="details">Tiene explicación de cómo se juega: la verás en su ficha.</p>{/if}
+            {#if extras.length}
+              <span class="field-label">¿Qué expansiones tienes?</span>
+              <div class="expansion-picks" role="group" aria-label="Expansiones que tienes">
+                {#each extras as name (name)}<label class="type-chip expansion-pick"><input type="checkbox" value={name} bind:group={owned} />{name}</label>{/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
         {#if inside}
           <p class="notice expansion-inside">Es una expansión de <strong>{inside.base.name}</strong>, que ya tienes. <button type="button" class="linkbutton" onclick={putInside}>Meterla dentro de {inside.base.name}</button></p>
         {/if}

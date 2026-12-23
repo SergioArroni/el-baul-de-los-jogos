@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gameArt } from '../../src/domain/art';
 import { arrangeBaul, shelvesOf } from '../../src/domain/baul';
 import { buildShelves, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
+import { completeDraft, filledIn, hasRules, knownExpansions, searchKnown } from '../../src/domain/game-info';
 import { groupKey, groupMembers, groupWithMembers, playGroupKey, splitGroupKey } from '../../src/domain/groups';
 import { ownDraft, searchOwnCatalog, type OwnGame } from '../../src/domain/own-catalog';
 import ownCatalog from '../../src/content/catalog.json';
@@ -9,7 +10,7 @@ import { maxPlayers, playerRange, supports } from '../../src/domain/players';
 import { houseOf, keepPlaces, poolGames } from '../../src/domain/lists';
 import { recommend } from '../../src/domain/recommend';
 import { signedOutPage } from '../../src/domain/routes';
-import { needsPlaceMigration, normalizeGamePlace, OWN_PLACES, seedGames, withDefaultPlaces } from '../../src/domain/seed';
+import { homeName, needsPlaceMigration, normalizeGamePlace, seedGames, withDefaultPlaces, withHome } from '../../src/domain/seed';
 import { median, playStats, realDuration } from '../../src/domain/stats';
 import { diffRows, snapshotOf } from '../../src/domain/sync';
 import { learnTaste, monthsBetween } from '../../src/domain/taste';
@@ -299,13 +300,13 @@ describe('personal lists', () => {
   const mine = [game({ id: 'a', name: 'Catan', locations: ['Mi casa'] }), game({ id: 'b', name: 'Azul', locations: ['Mi casa'] })];
   const enzo = { userId: 'u-enzo', name: 'Enzo', games: [game({ id: 'a', name: 'Scythe', locations: ['Su salón'] }), game({ id: 'z', name: ' catan ', locations: [] })] };
 
-  it('adds a friend\'s games as "Casa de …", merging the ones you both have', () => {
+  it('adds a friend\'s games as "Ludoteca de …", merging the ones you both have', () => {
     const pool = poolGames(mine, [enzo]);
     expect(pool.map(g => g.name)).toEqual(['Catan', 'Azul', 'Scythe']);
     expect(pool[0].locations).toEqual(['Mi casa', houseOf('Enzo')]);
     expect(pool[0]._ownerId).toBeUndefined();
     // Their game: read-only, only at their house, and with an id that can't clash with yours.
-    expect(pool[2]).toMatchObject({ id: 'u-enzo:a', locations: ['Casa de Enzo'], _ownerId: 'u-enzo' });
+    expect(pool[2]).toMatchObject({ id: 'u-enzo:a', locations: ['Ludoteca de Enzo'], _ownerId: 'u-enzo' });
     // Your own list is left as it was.
     expect(mine[0].locations).toEqual(['Mi casa']);
   });
@@ -324,8 +325,19 @@ describe('personal lists', () => {
     expect(kept.removed.map(g => g.name)).toEqual(['De Enzo']);
   });
 
-  it('starts an account with its own house, not with the demo\'s places', () => {
-    expect(withDefaultPlaces([], OWN_PLACES).map(p => p.name)).toEqual(['Mi casa']);
+  it('gives an account its own "Ludoteca de {apodo}", and renames the first "Mi casa" with its games', () => {
+    expect(withHome([], [], 'sergio')?.places).toEqual([{ id: 'place-home', name: 'Ludoteca de sergio' }]);
+    expect(homeName('')).toBe('Mi ludoteca');
+    const renamed = withHome([{ id: 'place-home', name: 'Mi casa' }, { id: 'x', name: 'Playa' }], [game({ locations: ['Mi casa', 'Playa'] })], 'sergio');
+    expect(renamed?.places.map(p => p.name)).toEqual(['Ludoteca de sergio', 'Playa']);
+    expect(renamed?.games[0].locations).toEqual(['Ludoteca de sergio', 'Playa']);
+    // An account that already had places gets its ludoteca first.
+    expect(withHome([{ id: 'x', name: 'Playa' }], [], 'sergio')?.places.map(p => p.name)).toEqual(['Ludoteca de sergio', 'Playa']);
+    expect(withHome([{ id: 'place-home', name: 'Ludoteca de sergio' }], [], 'sergio')).toBeNull();
+    // A new nickname renames it, with its games; a name typed by hand is left alone.
+    const moved = withHome([{ id: 'place-home', name: 'Ludoteca de sergio' }], [game({ locations: ['Ludoteca de sergio'] })], 'arroni');
+    expect(moved?.games[0].locations).toEqual(['Ludoteca de arroni']);
+    expect(withHome([{ id: 'place-home', name: 'El trastero' }], [], 'arroni')).toBeNull();
   });
 });
 
@@ -372,5 +384,30 @@ describe('own catalog', () => {
 
   it('fills the form with what is known and leaves the rest empty', () => {
     expect(ownDraft({ n: 'Azul', p: '2–4', y: 2017, b: 230802 })).toEqual({ bggId: 230802, name: 'Azul', players: '2–4', duration: null, weight: null, types: [] });
+  });
+});
+
+describe('what the app already knows about a game', () => {
+  const known = [
+    game({ id: '1', name: 'Scythe', players: '1–5', weight: 5, duration: 120, types: ['Estrategia'] }),
+    game({ id: '2', name: 'Scythe: El auge de Fenris', players: '1–5', weight: 5 }),
+    game({ id: '3', name: 'Catan', players: '', weight: null, duration: null, types: [] }),
+    game({ id: '4', name: 'Catán', players: '3–4', weight: 2, duration: 75, types: ['Negociación'] }),
+  ];
+
+  it('finds games people filled in, once each, leaving expansions out', () => {
+    expect(searchKnown(known, 'scyth').map(g => g.name)).toEqual(['Scythe']);
+    expect(searchKnown(known, 'catan').map(g => g.id)).toEqual(['4']);
+  });
+
+  it('fills only what the catalog left blank', () => {
+    const draft = { bggId: 13, name: 'Los Colonos de Catán', players: '3–4', duration: 90, weight: null, types: [] };
+    expect(completeDraft(draft, filledIn(known, 'Catan'))).toMatchObject({ name: 'Los Colonos de Catán', duration: 90, weight: 2, types: ['Negociación'] });
+  });
+
+  it('knows which games have rules and expansions', () => {
+    expect(hasRules('Scythe')).toBe(true);
+    expect(knownExpansions('Scythe')).toContain('El auge de Fenris');
+    expect(knownExpansions('Un juego que no existe')).toEqual([]);
   });
 });

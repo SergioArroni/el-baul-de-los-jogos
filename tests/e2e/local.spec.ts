@@ -390,3 +390,21 @@ test('typing a well-known game suggests it from our own catalog and fills in wha
   await page.getByRole('button', { name: 'Guardar juego' }).click();
   await expect(covers(page)).toHaveCount(43);
 });
+
+test('the add form says what a game has and lets you tick the expansions you own', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir juego' }).click();
+  await page.getByLabel('Nombre *').fill('scyth');
+  const option = page.getByRole('listbox', { name: 'Juegos del catálogo' }).getByRole('option', { name: /^Scythe/ }).first();
+  await expect(option).toContainText('Cómo se juega');
+  await expect(option).toContainText('expansiones');
+  await page.keyboard.press('Escape');
+
+  // Editing a game you have: its known expansions can be ticked there too.
+  await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
+  await expect(page.getByText('Tiene explicación de cómo se juega')).toBeVisible();
+  await page.getByRole('group', { name: 'Expansiones que tienes' }).getByText('Encuentros').click();
+  await page.getByRole('button', { name: 'Guardar juego' }).click();
+  await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
+  await expect(page.getByRole('dialog')).toContainText('Encuentros');
+});

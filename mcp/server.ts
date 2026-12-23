@@ -23,7 +23,7 @@ export interface Account {
 /** Everything the tools may read, already limited to what the caller is allowed to see. */
 export interface BaulData {
   account(): Promise<Account>;
-  /** `pool` adds the games of the friends who share lists ("Casa de …"); own games only when missing. */
+  /** `pool` adds the games of the friends who share lists ("Ludoteca de …"); own games only when missing. */
   collection(): Promise<{ games: Game[]; groups: Group[]; friends: Friend[]; pool?: Game[] }>;
   plays(): Promise<Play[]>;
 }
@@ -102,12 +102,12 @@ export function buildServer(data: BaulData): McpServer {
       search: z.string().optional().describe('Texto a buscar en el nombre, los estilos o las notas.'),
       style: z.string().optional().describe('Estilo exacto, por ejemplo "Cooperativo" o "Fiesta".'),
       players: z.number().int().min(1).max(30).optional().describe('Solo juegos que admitan exactamente este número de personas.'),
-      place: z.string().optional().describe('Lugar: uno de los del usuario o la casa de un amigo que comparte su lista, por ejemplo "Casa de Enzo".'),
+      place: z.string().optional().describe('Lugar: uno de los del usuario o la casa de un amigo que comparte su lista, por ejemplo "Ludoteca de Enzo".'),
     }),
     annotations: READ_ONLY,
   }, async ({ search, style, players, place }) => {
     const { games, pool = games } = await data.collection();
-    // With a place, friends' lists count too; the place is matched loosely ("enzo" finds "Casa de Enzo").
+    // With a place, friends' lists count too; the place is matched loosely ("enzo" finds "Ludoteca de Enzo").
     const wanted = nameKey(place ?? '');
     const places = [...new Set(pool.flatMap(game => game.locations))];
     const where = wanted ? places.find(name => nameKey(name) === wanted) ?? places.find(name => nameKey(name).includes(wanted)) : '';

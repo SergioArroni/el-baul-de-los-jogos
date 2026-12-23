@@ -13,7 +13,7 @@ import { isNative } from '../platform/native';
 import { groupKey } from '../domain/groups';
 import { houseOf, keepPlaces, poolGames, type FriendList } from '../domain/lists';
 import { signedOutPage } from '../domain/routes';
-import { OWN_PLACES } from '../domain/seed';
+import { withHome } from '../domain/seed';
 import { playStats } from '../domain/stats';
 import { nameKey } from '../domain/text';
 import type {
@@ -129,9 +129,9 @@ class AppStore {
     try {
       const result = await this.cloud.load();
       if (result.empty) {
-        // A new account starts with an empty list and its own house: whatever this browser held
-        // (the demo's example games) is not this person's collection.
-        const local: Collection = { games: [], groups: [], friends: [], places: OWN_PLACES.map(place => ({ ...place })) };
+        // A new account starts with an empty list (its "Ludoteca de …" comes with the profile):
+        // whatever this browser held (the demo's example games) is not this person's collection.
+        const local: Collection = { games: [], groups: [], friends: [], places: [] };
         await this.cloud.save(local);
         this.useCollection({ ...local, groups: [...local.groups, ...result.collection.groups] });
       } else {
@@ -151,6 +151,7 @@ class AppStore {
       return;
     }
     await this.loadProfile().catch(error => console.error(error));
+    this.ensureHome();
     await this.refreshSocial();
     await this.resolvePendingFriends();
   }
@@ -366,7 +367,18 @@ class AppStore {
 
   replaceCollection(collection: Collection): void {
     this.useCollection(collection);
+    if (!this.ensureHome()) this.save();
+  }
+
+  /** Your own place, "Ludoteca de {apodo}", always there with an account. True when it changed something. */
+  ensureHome(): boolean {
+    if (!this.user) return false;
+    const fixed = withHome(this.places, this.games, this.nickname || this.user.user_metadata?.nickname);
+    if (!fixed) return false;
+    this.places = fixed.places;
+    this.games = fixed.games;
     this.save();
+    return true;
   }
 
   openPerson(userId: string): void {
