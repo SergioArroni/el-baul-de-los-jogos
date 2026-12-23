@@ -23,6 +23,8 @@ export async function openAs(browser: Browser, who: UserKey): Promise<Page> {
   await context.addInitScript(value => {
     if (sessionStorage.getItem('test-session-seeded')) return;
     localStorage.setItem('sb-localhost-auth-token', value);
+    // These tests look at the covers; Mi baúl opens on the shelves unless you chose the covers.
+    localStorage.setItem('baul-vista', 'portadas');
     sessionStorage.setItem('test-session-seeded', '1');
   }, JSON.stringify(session));
   await page.goto('/');
