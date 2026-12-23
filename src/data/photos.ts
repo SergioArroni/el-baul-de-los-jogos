@@ -44,7 +44,7 @@ export async function removePhotos(paths: string[]): Promise<void> {
 }
 
 export const photoPaths = (games: Pick<Game, 'photos'>[]): string[] =>
-  games.flatMap(game => [game.photos?.front, game.photos?.back]).filter((path): path is string => !!path);
+  games.flatMap(game => Object.values(game.photos ?? {})).filter((path): path is string => !!path);
 
 // Signed addresses last an hour; they are asked for again a few minutes before that.
 const LIFE = 3600;

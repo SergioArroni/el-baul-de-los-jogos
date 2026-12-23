@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameArt } from '../../src/domain/art';
-import { arrangeBaul, shelvesOf } from '../../src/domain/baul';
+import { arrangeBaul, moveInBaul, shelvesOf, stacksOf } from '../../src/domain/baul';
 import { buildShelves, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
 import { completeDraft, filledIn, hasRules, knownExpansions, searchKnown } from '../../src/domain/game-info';
 import { groupKey, groupMembers, groupWithMembers, playGroupKey, splitGroupKey } from '../../src/domain/groups';
@@ -409,5 +409,30 @@ describe('what the app already knows about a game', () => {
     expect(hasRules('Scythe')).toBe(true);
     expect(knownExpansions('Scythe')).toContain('El auge de Fenris');
     expect(knownExpansions('Un juego que no existe')).toEqual([]);
+  });
+});
+
+describe('moving boxes in Mi baúl', () => {
+  const salon = { name: 'Salón', kind: 'shelf' as const };
+  const games = [
+    game({ id: 'a', name: 'Azul', shelf: { ...salon, pos: 0 } }),
+    game({ id: 'b', name: 'Brass', shelf: { ...salon, pos: 1, lying: true } }),
+    game({ id: 'c', name: 'Catan' }),
+  ];
+  const [shelf, loose] = arrangeBaul(games);
+
+  it('puts a game before another and numbers the row again, keeping who lies down', () => {
+    const changed = moveInBaul(games, 'c', shelf, 'b');
+    expect(changed.map(g => [g.id, g.shelf?.pos])).toEqual([['c', 1], ['b', 2]]);
+    expect(changed.find(g => g.id === 'b')?.shelf?.lying).toBe(true);
+  });
+
+  it('takes a game off its shelf when it goes to the loose ones', () => {
+    expect(moveInBaul(games, 'a', loose, null)).toEqual([expect.not.objectContaining({ shelf: expect.anything() })]);
+  });
+
+  it('piles up lying games five at a time', () => {
+    const lying = Array.from({ length: 7 }, (_, i) => game({ id: String(i), shelf: { ...salon, lying: true } }));
+    expect(stacksOf(lying).map(stack => stack.length)).toEqual([5, 2]);
   });
 });

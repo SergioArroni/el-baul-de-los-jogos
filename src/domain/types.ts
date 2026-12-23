@@ -16,18 +16,24 @@ export interface Game {
   /** Expansions you own, by name (src/domain/expansions.ts). */
   expansions?: string[];
   /** Where you keep it in "Mi baúl": a shelf or a chest you named. */
-  shelf?: Shelf;
+  shelf?: PlacedShelf;
   /** Your own photos of the box, as paths in the game-photos bucket (src/data/photos.ts). */
   photos?: Partial<Record<PhotoSide, string>>;
   /** Set on games that come from a friend's list (src/domain/lists.ts); never saved. */
   _ownerId?: string;
 }
 
-export type PhotoSide = 'front' | 'back';
+/** The box's cover, its back, and its side (the spine you see when boxes are stacked lying down). */
+export type PhotoSide = 'front' | 'back' | 'spine';
 export type ShelfKind = 'shelf' | 'chest';
 export interface Shelf {
   name: string;
   kind: ShelfKind;
+}
+/** Where one game is: the shelf, its place in the row, and whether it lies flat (stacked). */
+export interface PlacedShelf extends Shelf {
+  pos?: number;
+  lying?: boolean;
 }
 
 export interface Place {

@@ -300,6 +300,14 @@ class AppStore {
     this.save();
   }
 
+  /** Saves several changed games at once (moving boxes in Mi baúl renumbers a whole row). */
+  updateGames(changed: Game[]): void {
+    if (!changed.length) return;
+    const byId = new Map(changed.map(game => [game.id, game]));
+    this.games = this.games.map(game => byId.get(game.id) ?? game);
+    this.save();
+  }
+
   deleteGame(id: string): void {
     this.dropPhotos(this.games.filter(g => g.id === id));
     this.games = this.games.filter(g => g.id !== id);

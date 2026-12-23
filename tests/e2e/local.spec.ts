@@ -408,3 +408,38 @@ test('the add form says what a game has and lets you tick the expansions you own
   await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
   await expect(page.getByRole('dialog')).toContainText('Encuentros');
 });
+
+test('Mi baúl: boxes can be dragged to another shelf, and laid down in a pile', async ({ page }) => {
+  await page.getByRole('button', { name: 'Mi baúl' }).click();
+  const loose = page.getByRole('region', { name: 'Tus juegos' });
+  await loose.getByRole('button', { name: 'Scythe', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Scythe' });
+  await sheet.getByLabel('¿Dónde lo guardas?').selectOption({ label: '＋ Nueva estantería o baúl…' });
+  await sheet.getByLabel('Nombre').fill('Salón');
+  await sheet.getByRole('button', { name: 'Crear y colocar' }).click();
+  // Lying down: it goes into a pile, and the side photo is the one that shows there.
+  await sheet.getByRole('button', { name: 'Tumbado, en pila' }).click();
+  await expect(sheet.getByRole('button', { name: 'Lateral' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  const shelf = page.getByRole('region', { name: 'Salón' });
+  await expect(shelf.getByRole('button', { name: 'Scythe, tumbado' })).toBeVisible();
+
+  // Drag a game from the loose ones onto the shelf, before Scythe.
+  const azul = page.getByRole('region', { name: 'Sin colocar' }).getByRole('button', { name: 'Carcassonne', exact: true });
+  const from = (await azul.boundingBox())!;
+  const to = (await shelf.getByRole('button', { name: 'Scythe, tumbado' }).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++) {
+    await page.mouse.move(from.x + (to.x - from.x) * step / 10 + 10, from.y + (to.y - from.y) * step / 10 + 10);
+  }
+  await page.mouse.up();
+  await expect(shelf.getByRole('button')).toHaveCount(2);
+  // Letting go doesn't open the game.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Mi baúl' }).click();
+  await expect(page.getByRole('region', { name: 'Salón' }).getByRole('button', { name: 'Carcassonne', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Salón' }).getByRole('button', { name: 'Scythe, tumbado' })).toBeVisible();
+});
