@@ -1,5 +1,5 @@
 import type { GameDraft } from '../../catalog/bgg';
-import { libraryKey } from '../content/library';
+import { fuzzySearch } from './fuzzy';
 
 /**
  * One game of our own catalog (src/content/catalog.json, built from Wikidata's open data).
@@ -15,19 +15,9 @@ export interface OwnGame {
   b?: number;
 }
 
-/** Games whose name or alias contains the text; names that start with it come first. */
-export function searchOwnCatalog(games: OwnGame[], text: string, limit = 8): OwnGame[] {
-  const wanted = libraryKey(text);
-  if (wanted.length < 3) return [];
-  const starts: OwnGame[] = [];
-  const contains: OwnGame[] = [];
-  for (const game of games) {
-    const names = [libraryKey(game.n), libraryKey(game.a ?? '')];
-    if (names.some(name => name.startsWith(wanted))) starts.push(game);
-    else if (names.some(name => name.includes(wanted))) contains.push(game);
-  }
-  return [...starts, ...contains].slice(0, limit);
-}
+/** Games whose name or alias answers the text, typos forgiven; names that start with it come first. */
+export const searchOwnCatalog = (games: OwnGame[], text: string, limit = 8): OwnGame[] =>
+  fuzzySearch(games, text, game => [game.n, game.a], limit);
 
 /** What the form can be filled with. Styles and weight aren't in the open data. */
 export const ownDraft = (game: OwnGame): GameDraft =>

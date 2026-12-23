@@ -1,6 +1,7 @@
 <script lang="ts">
   import { catalogDraft, searchCatalog, type CatalogHit, type GameDraft } from '../data/catalog';
   import { completeDraft, filledIn, hasRules, knownDraft, knownExpansions, sameGame, searchKnown } from '../domain/game-info';
+  import { matcher } from '../domain/fuzzy';
   import { ownDraft, searchOwnCatalog, type OwnGame } from '../domain/own-catalog';
   import { seedGames } from '../domain/seed';
   import { nameKey } from '../domain/text';
@@ -43,7 +44,10 @@
       const typed: Hit[] = searchKnown(known, text)
         .filter(game => !ours.some(hit => sameGame(hit.name, game.name) || (hit.own?.a && sameGame(hit.own.a, game.name))))
         .map((game, i) => ({ bggId: game.bggId ?? -1000 - i, name: game.name, year: null, known: game }));
-      const local = [...typed, ...ours];
+      // Best match first, wherever it comes from: an exact name before one with a typo.
+      const score = matcher(text);
+      const rank = (hit: Hit) => Math.min(score(hit.name) ?? 9, score(hit.own?.a) ?? 9);
+      const local = [...typed, ...ours].sort((a, b) => rank(a) - rank(b));
       // BGG lists editions apart: one we already show, by id or by name, isn't repeated.
       hits = [...local, ...bgg.filter(hit => !local.some(o => o.bggId === hit.bggId || nameKey(o.name) === nameKey(hit.name)))].slice(0, 10);
     }, 300);

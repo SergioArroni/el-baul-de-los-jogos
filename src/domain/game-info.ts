@@ -5,6 +5,7 @@ import type { GameDraft } from '../../catalog/bgg';
 import { EXPANSIONS } from '../content/expansions';
 import { findInLibrary, libraryKey } from '../content/library';
 import { expansionNamed } from './expansions';
+import { fuzzySearch } from './fuzzy';
 import type { Game } from './types';
 
 /** Same game: same name once accents and notes are ignored, or the same library entry. */
@@ -30,19 +31,16 @@ export function filledIn(games: Game[], name: string): Game | undefined {
   return games.filter(game => sameGame(game.name, name) && filled(game)).sort((a, b) => filled(b) - filled(a))[0];
 }
 
-/** Known games whose name contains the text, one per game, the most complete first. */
+/** Known games whose name answers the text (typos forgiven), one per game, the most complete of each. */
 export function searchKnown(games: Game[], text: string, limit = 5): Game[] {
-  const wanted = libraryKey(text);
-  if (wanted.length < 3) return [];
   const found: Game[] = [];
-  for (const game of games) {
-    const key = libraryKey(game.name);
-    // Expansions are added inside their game, not as a game of their own.
-    if (!key.includes(wanted) || !filled(game) || expansionNamed(game.name) || found.some(other => sameGame(other.name, game.name))) continue;
-    found.push(filledIn(games, game.name) ?? game);
+  // Expansions are added inside their game, not as a game of their own.
+  const candidates = games.filter(game => filled(game) && !expansionNamed(game.name));
+  for (const game of fuzzySearch(candidates, text, game => [game.name])) {
+    if (found.length >= limit) break;
+    if (!found.some(other => sameGame(other.name, game.name))) found.push(filledIn(games, game.name) ?? game);
   }
-  const starts = (game: Game) => (libraryKey(game.name).startsWith(wanted) ? 0 : 1);
-  return found.sort((a, b) => starts(a) - starts(b)).slice(0, limit);
+  return found;
 }
 
 /** Fills what the draft lacks with what someone already typed for the same game. */

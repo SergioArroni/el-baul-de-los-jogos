@@ -29,6 +29,16 @@ test('style chips and search filter the catalog', async ({ page }) => {
   await page.getByLabel('Buscar en la colección').fill('carcassonne');
   await expect(page.getByRole('heading', { name: '1 juego' })).toBeVisible();
   await expect(covers(page)).toHaveCount(1);
+  // A typo shows the closest games instead of nothing.
+  await page.getByLabel('Buscar en la colección').fill('carcasone');
+  await expect(page.getByText('No hay ninguno que se llame «carcasone». Lo más parecido:')).toBeVisible();
+  await expect(covers(page).first()).toContainText('Carcassonne');
+});
+
+test('the add form suggests the closest game when the name has a typo', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir juego' }).click();
+  await page.getByLabel('Nombre *').fill('rooot');
+  await expect(page.getByRole('listbox', { name: 'Juegos del catálogo' }).getByRole('option').first()).toContainText('Root');
 });
 
 test('a game can be added, edited and deleted from its sheet', async ({ page }) => {

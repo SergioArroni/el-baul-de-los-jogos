@@ -7,7 +7,7 @@
 // so the same RLS rules decide what each person can see; tests plug in fake data.
 import { createMcpHandler, hostHeaderValidationResponse, McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
-import { filterGames } from '../src/domain/catalog';
+import { closestGames, filterGames } from '../src/domain/catalog';
 import { groupKey, groupMembers, playGroupKey } from '../src/domain/groups';
 import { recommend } from '../src/domain/recommend';
 import { averageRating, playStats } from '../src/domain/stats';
@@ -112,8 +112,12 @@ export function buildServer(data: BaulData): McpServer {
     const places = [...new Set(pool.flatMap(game => game.locations))];
     const where = wanted ? places.find(name => nameKey(name) === wanted) ?? places.find(name => nameKey(name).includes(wanted)) : '';
     if (wanted && !where) return text(`No hay ningún lugar llamado «${place}». Lugares: ${places.join(', ') || 'ninguno'}.`);
-    const list = filterGames(where ? pool : games, { search: search ?? '', type: style ?? '', players: players ?? 0, place: where ?? '' });
-    return text(list.length ? `${countGames(list.length)}:\n${list.map(formatGame).join('\n')}` : 'No hay juegos que coincidan.');
+    const filters = { search: search ?? '', type: style ?? '', players: players ?? 0, place: where ?? '' };
+    const list = filterGames(where ? pool : games, filters);
+    if (list.length) return text(`${countGames(list.length)}:\n${list.map(formatGame).join('\n')}`);
+    // A typo in the name ("rooot"): offer the closest ones instead of nothing.
+    const closest = search ? closestGames(where ? pool : games, filters) : [];
+    return text(closest.length ? `Ninguno se llama «${search}». Lo más parecido:\n${closest.map(formatGame).join('\n')}` : 'No hay juegos que coincidan.');
   });
 
   server.registerTool('list_groups', {

@@ -6,7 +6,7 @@
   import { typeIcon } from '../domain/art';
   import { mergeCandidates, mergeInto, type MergeCandidate } from '../domain/expansions';
   import { movePlaysToBase } from '../data/plays';
-  import { buildShelves, byName, filterGames, noFilters, topTypes, type CatalogFilters } from '../domain/catalog';
+  import { buildShelves, byName, closestGames, filterGames, noFilters, topTypes, type CatalogFilters } from '../domain/catalog';
   import type { Game } from '../domain/types';
   import { deal, flipList } from '../motion';
   import { app, type Tab } from '../stores/app.svelte';
@@ -24,6 +24,8 @@
   // Your own list, unless the place asked for is a friend's house.
   const atFriends = $derived(!!filters.place && !app.places.some(place => place.name === filters.place));
   const results = $derived(filtering ? filterGames(atFriends ? app.pool : app.games, filters) : []);
+  // Nothing found by that name: what's closest to it, typos forgiven ("rooot" → Root).
+  const closest = $derived(filtering && !results.length && filters.search.trim() ? closestGames(atFriends ? app.pool : app.games, filters) : []);
   const shelves = $derived(filtering ? [] : buildShelves(app.games, app.stats.games, app.plays.length > 0));
   const types = $derived.by(() => {
     const list = topTypes(app.games);
@@ -145,6 +147,9 @@
       </div>
       {#if results.length}
         <div class="cover-grid" bind:this={resultsGrid}>{#each results as game (game.id)}<GameCover {game} onopen={g => (detail = g)} />{/each}</div>
+      {:else if closest.length}
+        <p class="notice" role="status">No hay ninguno que se llame «{filters.search.trim()}». Lo más parecido:</p>
+        <div class="cover-grid">{#each closest as game (game.id)}<GameCover {game} onopen={g => (detail = g)} />{/each}</div>
       {:else}
         <EmptyState>No hay juegos con esos filtros. Prueba a cambiar la búsqueda.</EmptyState>
       {/if}

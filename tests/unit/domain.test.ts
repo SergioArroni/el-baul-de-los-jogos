@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gameArt } from '../../src/domain/art';
 import { arrangeBaul, moveInBaul, shelvesOf, stacksOf } from '../../src/domain/baul';
-import { buildShelves, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
+import { buildShelves, closestGames, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
 import { completeDraft, filledIn, hasRules, knownExpansions, searchKnown } from '../../src/domain/game-info';
 import { groupKey, groupMembers, groupWithMembers, playGroupKey, splitGroupKey } from '../../src/domain/groups';
 import { ownDraft, searchOwnCatalog, type OwnGame } from '../../src/domain/own-catalog';
@@ -130,6 +130,12 @@ describe('catalog', () => {
     expect(filterGames(games, { search: '', type: '', players: 8, place: '' }).map(g => g.name)).toEqual(['Zombis']);
     expect(filterGames(games, { search: '', type: '', players: 0, place: 'Casa Lu' }).map(g => g.id)).toEqual(['2', '3']);
     expect(noFilters({ search: '  ', type: '', players: 0, place: '' })).toBe(true);
+    // Accents don't matter, and a typo finds the closest names instead of nothing.
+    const typo = [game({ id: 'a', name: 'Catán' }), game({ id: 'r', name: 'Root' }), game({ id: 'b', name: 'Robinson Crusoe' })];
+    expect(filterGames(typo, { search: 'catan', type: '', players: 0, place: '' }).map(g => g.id)).toEqual(['a']);
+    expect(filterGames(typo, { search: 'rooot', type: '', players: 0, place: '' })).toEqual([]);
+    expect(closestGames(typo, { search: 'rooot', type: '', players: 0, place: '' }).map(g => g.name)).toEqual(['Root']);
+    expect(closestGames(typo, { search: 'zzzzz', type: '', players: 0, place: '' })).toEqual([]);
   });
   it('lists the most common styles first', () => {
     expect(topTypes(games)).toEqual(['Fiesta', 'Estrategia']);
@@ -380,6 +386,18 @@ describe('own catalog', () => {
     expect(searchOwnCatalog(list, 'colonos')).toHaveLength(1);
     expect(searchOwnCatalog(list, 'az')).toEqual([]);
     expect(searchOwnCatalog(games, 'scythe')[0]).toMatchObject({ n: 'Scythe', p: '1–5' });
+  });
+
+  it('forgives typos and puts the closest game first', () => {
+    expect(searchOwnCatalog(games, 'rooot')[0]?.n).toBe('Root');
+    expect(searchOwnCatalog(games, 'pandemik')[0]?.n).toBe('Pandemic');
+    expect(searchOwnCatalog(games, 'aventureros al tern')[0]?.n).toBe('Aventureros al tren');
+    expect(searchOwnCatalog(games, 'ticket to rdie')[0]?.n).toBe('Aventureros al tren');
+    const list: OwnGame[] = [{ n: 'Robot Turtles' }, { n: 'Rooter' }, { n: 'Root' }, { n: 'Carcassonne' }];
+    expect(searchOwnCatalog(list, 'rooot').map(g => g.n)).toEqual(['Root', 'Rooter', 'Robot Turtles']);
+    expect(searchOwnCatalog(list, 'carcasone').map(g => g.n)).toEqual(['Carcassonne']);
+    // Too short to guess: three letters only find what contains them.
+    expect(searchOwnCatalog(list, 'rot')).toEqual([]);
   });
 
   it('fills the form with what is known and leaves the rest empty', () => {

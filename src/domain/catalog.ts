@@ -1,4 +1,5 @@
 import type { IconName } from '../components/icons';
+import { fuzzySearch, plain } from './fuzzy';
 import { maxPlayers, supports } from './players';
 import { averageRating, type GameStat } from './stats';
 import { nameKey } from './text';
@@ -16,16 +17,23 @@ export const noFilters = (filters: CatalogFilters): boolean =>
 
 export const byName = (a: Game, b: Game): number => a.name.localeCompare(b.name, 'es');
 
+const withOtherFilters = (games: Game[], filters: CatalogFilters): Game[] =>
+  games.filter(game =>
+    (!filters.type || game.types.includes(filters.type)) &&
+    supports(game, filters.players) &&
+    (!filters.place || game.locations.includes(filters.place)));
+
+/** Games with the text in their name, styles or notes (accents and case ignored) that pass the other filters. */
 export function filterGames(games: Game[], filters: CatalogFilters): Game[] {
-  const search = filters.search.trim().toLowerCase();
-  return games
-    .filter(game =>
-      (game.name + ' ' + game.types.join(' ') + ' ' + game.notes).toLowerCase().includes(search) &&
-      (!filters.type || game.types.includes(filters.type)) &&
-      supports(game, filters.players) &&
-      (!filters.place || game.locations.includes(filters.place)))
+  const search = plain(filters.search);
+  return withOtherFilters(games, filters)
+    .filter(game => plain(game.name + ' ' + game.types.join(' ') + ' ' + game.notes).includes(search))
     .sort(byName);
 }
+
+/** When the search finds nothing: the games whose name is closest to what was typed ("rooot" → Root). */
+export const closestGames = (games: Game[], filters: CatalogFilters, limit = 6): Game[] =>
+  fuzzySearch(withOtherFilters(games, filters), filters.search, game => [game.name], limit);
 
 /** Most common styles first, so the chips show what the collection actually has. */
 export function topTypes(games: Game[], limit = 12): string[] {
