@@ -9,7 +9,6 @@
   import Community from './sections/Community.svelte';
   import PersonProfile from './sections/PersonProfile.svelte';
   import GameForm from './sections/GameForm.svelte';
-  import MyBaul from './sections/MyBaul.svelte';
   import Places from './sections/Places.svelte';
   import PlayForm from './sections/PlayForm.svelte';
   import Plays from './sections/Plays.svelte';
@@ -75,8 +74,6 @@
       <Catalog {navigate} onplay={game => (playDialog = { open: true, game })} />
     {:else if app.tab === 'places'}
       <Places />
-    {:else if app.tab === 'baul'}
-      <MyBaul {navigate} />
     {:else if app.tab === 'recommend'}
       <Recommend onedit={id => (editGameId = id)} onplay={game => (playDialog = { open: true, game })} />
     {:else if app.tab === 'plays'}

@@ -4,15 +4,15 @@
   let { navigate }: { navigate: (tab: Tab) => void } = $props();
 
   const tabs: [Tab, string, string][] = [
-    ['catalog', '▦', 'Catálogo'],
+    ['catalog', '▦', 'Mi baúl'],
     ['recommend', '✦', 'Qué jugamos'],
     ['plays', '⚑', 'Partidas'],
     ['ranking', '♛', 'Ranking'],
     ['groups', '♧', 'Comunidad'],
     ['newGames', '＋', 'Por comprar'],
   ];
-  // Lugares and Mi baúl live inside the catalog, so the catalog tab stays highlighted there.
-  const current = $derived(app.tab === 'places' || app.tab === 'baul' ? 'catalog' : app.tab);
+  // Lugares opens from Mi baúl, so that tab stays highlighted there.
+  const current = $derived(app.tab === 'places' ? 'catalog' : app.tab);
 </script>
 
 <nav class="nav" aria-label="Secciones principales">

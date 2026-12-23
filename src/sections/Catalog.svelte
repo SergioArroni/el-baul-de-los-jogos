@@ -1,9 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import Baul from '../components/Baul.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import GameCover from '../components/GameCover.svelte';
   import Icon from '../components/Icon.svelte';
   import { typeIcon } from '../domain/art';
+  import { shelvesOf } from '../domain/baul';
   import { mergeCandidates, mergeInto, type MergeCandidate } from '../domain/expansions';
   import { movePlaysToBase } from '../data/plays';
   import { buildShelves, byName, closestGames, filterGames, noFilters, topTypes, type CatalogFilters } from '../domain/catalog';
@@ -44,6 +46,19 @@
     flip.play();
   });
 
+  // Mi baúl opens on the shelves where the games are kept; the covers view is a tap away, and remembered.
+  type View = 'estanterias' | 'portadas';
+  const VIEW_KEY = 'baul-vista';
+  let view = $state<View>(localStorage.getItem(VIEW_KEY) === 'portadas' ? 'portadas' : 'estanterias');
+  function show(next: View) {
+    view = next;
+    localStorage.setItem(VIEW_KEY, next);
+  }
+  // On the shelves only the search shows; the other filters come with the covers (or once one is in use).
+  const allFilters = $derived(view === 'portadas' || !!filters.type || !!filters.players || !!filters.place);
+  const shelfCount = $derived(shelvesOf(app.games).length);
+  const withPhoto = $derived(app.games.filter(game => Object.keys(game.photos ?? {}).length).length);
+
   const clearFilters = () => (filters = { search: '', type: '', players: 0, place: '' });
 
   // Expansions saved as games of their own whose base game is also here: offer to move them in.
@@ -79,7 +94,7 @@
 
 <section class="panel active">
   <div class="sectionhead">
-    <div><h1>Tu colección</h1><p>Busca un juego por nombre, tipo, jugadores o lugar.</p></div>
+    <div><h1>Mi baúl</h1><p>Tus juegos donde los guardas, o en portadas para buscar por nombre, estilo, jugadores o lugar.</p></div>
     <button class="btn" onclick={() => (editing = { open: true })}><span aria-hidden="true">＋</span> Añadir juego</button>
   </div>
 
@@ -94,14 +109,18 @@
       <div class="overview-item"><strong>{app.friendLists.length}</strong><span>{app.friendLists.length === 1 ? 'amigo comparte su lista' : 'amigos comparten su lista'}</span></div>
     {/if}
     <span class="overview-spacer"></span>
-    <button class="btn secondary small" type="button" onclick={() => navigate('baul')}><Icon name="box" /> Mi baúl</button>
+    <div class="view-switch" role="group" aria-label="Cómo ver tus juegos">
+      <button type="button" aria-pressed={view === 'estanterias'} onclick={() => show('estanterias')}><Icon name="box" /> Estanterías</button>
+      <button type="button" aria-pressed={view === 'portadas'} onclick={() => show('portadas')}><Icon name="layers" /> Portadas</button>
+    </div>
     <button class="btn ghost small" type="button" onclick={() => navigate('places')}>Gestionar lugares</button>
   </div>
 
-  <div class="toolbar catalog-tools">
+  <div class="toolbar catalog-tools" class:only-search={!allFilters}>
     <label class="searchbox"><span aria-hidden="true">⌕</span>
       <input class="search" type="search" placeholder="Buscar juego, mecánica o nota…" aria-label="Buscar en la colección" bind:value={filters.search} />
     </label>
+    {#if allFilters}
     <select aria-label="Filtrar número de jugadores" bind:value={filters.players}>
       <option value={0}>Cualquier grupo</option><option value={2}>Funciona a 2</option><option value={4}>4 o más</option>
       <option value={6}>6 o más</option><option value={8}>8 o más</option>
@@ -110,8 +129,10 @@
       <option value="">Todos los lugares</option>
       {#each app.placeNames as name (name)}<option>{name}</option>{/each}
     </select>
+    {/if}
   </div>
 
+  {#if allFilters}
   <div class="type-chips" role="group" aria-label="Filtrar por estilo">
     <button type="button" class="type-chip" aria-pressed={!filters.type} onclick={() => (filters.type = '')}>Todos</button>
     {#each types as type (type)}
@@ -120,6 +141,7 @@
       </button>
     {/each}
   </div>
+  {/if}
 
   {#if merges.length && !filtering}
     <div class="card merge-offer">
@@ -154,6 +176,16 @@
         <EmptyState>No hay juegos con esos filtros. Prueba a cambiar la búsqueda.</EmptyState>
       {/if}
     </section>
+  {:else if view === 'estanterias'}
+    <p class="details">
+      {#if shelfCount}
+        {shelfCount === 1 ? '1 estantería o baúl' : shelfCount + ' estanterías y baúles'} ·
+        {withPhoto === 1 ? '1 juego con foto' : withPhoto + ' juegos con foto'}. Toca un juego para colocarlo, tumbarlo o hacerle fotos. Para moverlo, arrástralo (en el móvil, mantenlo pulsado un momento).
+      {:else}
+        Toca un juego y elige «¿Dónde lo guardas?» para crear tu primera estantería o baúl. Luego podrás arrastrar los demás, tumbarlos en pila y hacerles fotos.
+      {/if}
+    </p>
+    <Baul games={app.games} />
   {:else}
     {#each shelves as shelf (shelf.title)}
       <section class="shelf">

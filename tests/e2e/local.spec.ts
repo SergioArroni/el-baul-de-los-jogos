@@ -7,12 +7,25 @@ test.beforeEach(async ({ page }) => {
     throw new Error('Native dialog shown: ' + dialog.message());
   });
   await page.goto('/?local=1');
-  await page.evaluate(() => localStorage.clear());
+  // Most tests look at the covers; Mi baúl opens on the shelves unless you chose the covers.
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('baul-vista', 'portadas'); });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Tu colección' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mi baúl' })).toBeVisible();
 });
 
 const covers = (page: Page) => page.locator('.cover-grid .cover');
+const shelvesView = (page: Page) => page.getByRole('group', { name: 'Cómo ver tus juegos' }).getByRole('button', { name: 'Estanterías' });
+
+test('Mi baúl opens on the shelves the first time, and remembers the covers view', async ({ page }) => {
+  await page.evaluate(() => localStorage.removeItem('baul-vista'));
+  await page.reload();
+  await expect(shelvesView(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Tus juegos' }).getByRole('button')).toHaveCount(42);
+  await page.getByRole('group', { name: 'Cómo ver tus juegos' }).getByRole('button', { name: 'Portadas' }).click();
+  await expect(covers(page)).toHaveCount(42);
+  await page.reload();
+  await expect(covers(page)).toHaveCount(42);
+});
 
 test('catalog shows themed shelves and the whole collection', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Para una partida rápida' })).toBeVisible();
@@ -199,7 +212,7 @@ test('Jogiño sits on his shelf, explains how to connect an assistant and can be
   await expect(jogino).toHaveCount(0);
   // The choice is kept on this device.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Tu colección' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mi baúl' })).toBeVisible();
   await expect(jogino).toHaveCount(0);
 });
 
@@ -346,7 +359,7 @@ test('keeping only your own places takes the other houses\' games out, after dow
   expect((await download).suggestedFilename()).toBe('el-baul-antes-de-listas-personales.json');
   await expect(page.getByRole('status').filter({ hasText: 'ha salido 1 juego' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Casa Enzo' })).toHaveCount(0);
-  await page.getByRole('navigation').getByRole('button', { name: 'Catálogo' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Mi baúl' }).click();
   await expect(covers(page)).toHaveCount(42);
   await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
   await expect(page.getByRole('dialog')).toContainText('Casa Sergio');
@@ -354,8 +367,7 @@ test('keeping only your own places takes the other houses\' games out, after dow
 });
 
 test('Mi baúl: games go on shelves and chests you name, and stay there', async ({ page }) => {
-  await page.getByRole('button', { name: 'Mi baúl' }).click();
-  await expect(page.getByRole('heading', { name: 'Mi baúl' })).toBeVisible();
+  await shelvesView(page).click();
   const loose = page.getByRole('region', { name: 'Tus juegos' });
   await expect(loose.getByRole('button')).toHaveCount(42);
 
@@ -377,15 +389,15 @@ test('Mi baúl: games go on shelves and chests you name, and stay there', async 
   await page.keyboard.press('Escape');
   await expect(chest.getByRole('button')).toHaveCount(2);
 
-  // Editing the game from the catalog leaves it where it was.
-  await page.getByRole('button', { name: 'Volver a la colección' }).click();
+  // Editing the game from the covers leaves it where it was.
+  await page.getByRole('group', { name: 'Cómo ver tus juegos' }).getByRole('button', { name: 'Portadas' }).click();
   await covers(page).filter({ hasText: /^.*Scythe.*$/ }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
   await page.getByLabel('Notas / expansiones / grupo ideal').fill('Editado');
   await page.getByRole('button', { name: 'Guardar juego' }).click();
 
   await page.reload();
-  await page.getByRole('button', { name: 'Mi baúl' }).click();
+  await shelvesView(page).click();
   await expect(page.getByRole('region', { name: 'Baúl de las fiestas' }).getByRole('button')).toHaveCount(2);
   await expect(page.getByRole('region', { name: 'Sin colocar' }).getByRole('button')).toHaveCount(40);
 });
@@ -420,7 +432,7 @@ test('the add form says what a game has and lets you tick the expansions you own
 });
 
 test('Mi baúl: boxes can be dragged to another shelf, and laid down in a pile', async ({ page }) => {
-  await page.getByRole('button', { name: 'Mi baúl' }).click();
+  await shelvesView(page).click();
   const loose = page.getByRole('region', { name: 'Tus juegos' });
   await loose.getByRole('button', { name: 'Scythe', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Scythe' });
@@ -449,7 +461,7 @@ test('Mi baúl: boxes can be dragged to another shelf, and laid down in a pile',
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Mi baúl' }).click();
+  await shelvesView(page).click();
   await expect(page.getByRole('region', { name: 'Salón' }).getByRole('button', { name: 'Carcassonne', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Salón' }).getByRole('button', { name: 'Scythe, tumbado' })).toBeVisible();
 });
