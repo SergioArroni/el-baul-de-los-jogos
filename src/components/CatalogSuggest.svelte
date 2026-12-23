@@ -1,6 +1,7 @@
 <script lang="ts">
   import { catalogDraft, searchCatalog, type CatalogHit, type GameDraft } from '../data/catalog';
   import { ownDraft, searchOwnCatalog, type OwnGame } from '../domain/own-catalog';
+  import { nameKey } from '../domain/text';
   import { app } from '../stores/app.svelte';
 
   /**
@@ -30,7 +31,8 @@
       // Two entries can share a BGG id (editions): the first one stands for both.
       const ours: Hit[] = searchOwnCatalog(mine, text).map((game, i) => ({ bggId: game.b ?? -1 - i, name: game.n, year: game.y ?? null, own: game }))
         .filter((hit, i, all) => all.findIndex(other => other.bggId === hit.bggId) === i);
-      hits = [...ours, ...bgg.filter(hit => !ours.some(o => o.bggId === hit.bggId))].slice(0, 10);
+      // BGG lists editions apart: one we already show, by id or by name, isn't repeated.
+      hits = [...ours, ...bgg.filter(hit => !ours.some(o => o.bggId === hit.bggId || nameKey(o.name) === nameKey(hit.name)))].slice(0, 10);
     }, 300);
     return () => clearTimeout(timer);
   });
@@ -39,7 +41,8 @@
     status = 'Rellenando la ficha…';
     // BoardGameGeek knows more (styles, weight); our own data is the fallback.
     const full = app.user && hit.bggId > 0 ? await catalogDraft(hit.bggId) : null;
-    const draft = full ?? (hit.own ? ownDraft(hit.own) : null);
+    // Picked by its name in our catalog (often the Spanish one): keep that name, take the rest from BGG.
+    const draft = full && hit.own ? { ...full, name: hit.own.n } : full ?? (hit.own ? ownDraft(hit.own) : null);
     status = draft ? '' : 'No se pudo traer la ficha de ese juego. Rellénala a mano.';
     hits = [];
     if (draft) {

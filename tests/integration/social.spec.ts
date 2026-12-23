@@ -1,12 +1,16 @@
 import { expect, test } from '@playwright/test';
 // @ts-expect-error plain JS helper shared with the Node scripts
-import { resetData } from '../stack/stack.mjs';
-import { go, openAs, waitSynced } from './helpers';
+import { resetData, sql } from '../stack/stack.mjs';
+import { go, openAs, users, waitSynced } from './helpers';
 
 // One story told in order: A links B, shares a group, logs a play; B gets the notice,
 // sees the group and rates the play. Each step depends on the previous one.
 test.describe.configure({ mode: 'serial' });
-test.beforeAll(() => resetData());
+// Accounts start empty: A owns the game the story is about.
+test.beforeAll(() => {
+  resetData();
+  sql(`insert into public.games(user_id, app_id, data) values ('${users.a.id}', 'carc', '{"id":"carc","name":"Carcassonne","players":"2–5","types":["Estrategia","Familiar"],"weight":2,"duration":45,"locations":[],"notes":""}');`, { admin: true });
+});
 
 test('A links B by nickname, invites someone new and shares a group', async ({ browser }) => {
   const page = await openAs(browser, 'a');

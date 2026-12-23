@@ -11,14 +11,7 @@ Al terminarla, se borra de aquí.
 - **Reglas de 7 juegos** sin explicación fiable: Game Off, ¿Alguien ha probado este juego?,
   La Vacuna Española, El Cubilete, el juego de beber, Codex y Brink.
 - **Correos con Gmail en Supabase** (`docs/CORREO.md`): el servidor de pruebas de Supabase solo envía 2 correos por hora.
-- **Ejecutar `sql/harden-policies.sql`** en Supabase (después de `play-expansions.sql`): cierra tres permisos de más
-  (falsear «te ha añadido», quedarse con un grupo compartido, poner notas a otros). Probado en local.
-- **Ejecutar `sql/game-photos.sql`** en Supabase (después de `harden-policies.sql`): el almacén privado de las fotos de «Mi baúl».
-  Sin él, colocar juegos en estanterías funciona, pero subir fotos da error. Probado en local.
 - **Probar la cámara dentro de la APK** en «Mi baúl» (el selector de foto es el del sistema; en la web funciona).
-- **Rama `listas-personales`** (listas personales, Mi baúl, catálogo propio): pasar los tests de integración con Docker antes de
-  llevarla a `dev`. `tests/integration/lists.spec.ts` y el cambio en `sync.spec.ts` no se han ejecutado nunca, y otros tests
-  de integración podían contar con los 42 juegos de ejemplo.
 - **Carátulas del catálogo:** hechas 50 de unas 1.000; seguir por tandas de 50 en `scripts/covers/catalog.mjs`.
 - **Juegos de amigos:** hoy se abren solo para leer; falta poder apuntar una partida desde su ficha.
 - **Repaso de bugs del 2026-12-16, por decidir:** que los cambios hechos sin conexión no se pierdan al reabrir la app;

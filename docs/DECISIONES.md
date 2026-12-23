@@ -213,7 +213,7 @@ Cuando una decisión cambie, no se borra: se marca como **Sustituida** y se aña
 - **Consecuencias:** del 7 de enero al 20 de marzo, salvo San Valentín y Carnaval, va sin disfraz. Con «reducir movimiento» no se puede lanzar, así que tampoco suelta nada.
 
 ## 27. Listas personales: «en casa de X» sale de la lista de X
-**Estado:** Aceptada, en la rama `listas-personales`. Sin probar con cuentas reales (faltan los tests de integración).
+**Estado:** Aceptada, en `dev`.
 
 - **Contexto:** una sola cuenta guardaba los juegos de todo el grupo, repartidos por casas escritas a mano. Cada persona nueva empezaba con esos mismos 42 juegos.
 - **Decisión:** cada cuenta tiene su lista y empieza vacía (los juegos de ejemplo quedan solo para la demo sin cuenta). Dos personas **comparten listas** cuando se han añadido la una a la otra y ninguna tiene la colección en privado; entonces los juegos de la otra aparecen como «Casa de Nombre» en el filtro de lugar, en «Qué jugamos», en el dado, al apuntar partidas y en el conector de Claude/ChatGPT. Los juegos ajenos se abren solo para leer. No hace falta SQL: la base de datos ya decide quién ve qué colección, y la app solo junta lo que puede leer (`src/domain/lists.ts`).
@@ -221,7 +221,7 @@ Cuando una decisión cambie, no se borra: se marca como **Sustituida** y se aña
 - **Consecuencias:** en «Lugares» hay una opción para quedarse solo con las casas propias, que descarga antes una copia. Las cuentas que ya existían conservan los juegos de ejemplo hasta que cada una los quite. Los lugares a mano siguen existiendo para las casas de uno mismo.
 
 ## 28. Mi baúl: estanterías, baúles y fotos de cada caja
-**Estado:** Aceptada, en la rama `listas-personales`. Falta ejecutar `sql/game-photos.sql`; la subida de fotos no se ha probado contra Supabase.
+**Estado:** Aceptada, en `dev`. La subida de fotos no se ha probado contra Supabase (el entorno de tests no tiene almacén de archivos).
 
 - **Contexto:** se quería ver la colección como está guardada de verdad, con foto de la portada y del reverso.
 - **Decisión:** cada juego guarda en sus propios datos dónde está (`shelf`: nombre y tipo, estantería o baúl) y las rutas de sus fotos (`photos`), así no hay tabla nueva ni cambia la sincronización. Una estantería existe mientras tenga algún juego. Las fotos se reducen en el dispositivo (1.000 px, unos 100 KB) y van a un almacén privado cuyo permiso de lectura es el mismo que el de la colección.
@@ -229,7 +229,7 @@ Cuando una decisión cambie, no se borra: se marca como **Sustituida** y se aña
 - **Consecuencias:** las direcciones de las fotos caducan a la hora y se piden de nuevo solas. Borrar un juego o la cuenta borra sus fotos. La cámara dentro de la APK está sin probar.
 
 ## 29. Catálogo propio con datos abiertos, sin esperar a BGG
-**Estado:** Aceptada, en la rama `listas-personales`.
+**Estado:** Aceptada, en `dev`.
 
 - **Contexto:** el catálogo de BoardGameGeek necesita un token que aún no tenemos, y sin él no hay sugerencias al añadir un juego.
 - **Decisión:** unos 1.000 juegos conocidos sacados de Wikidata (licencia CC0) con `scripts/catalog-wikidata.py`, guardados en `src/content/catalog.json` y cargados solo al escribir un nombre. «Conocido» significa cuántas Wikipedias tienen artículo del juego: no existe un ranking de popularidad en datos abiertos. Lo que Wikidata no sabe se deja vacío (567 tienen jugadores, 214 duración; la dureza y los estilos son datos de BGG).
