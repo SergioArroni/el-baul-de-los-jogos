@@ -2,6 +2,7 @@
   import Icon from '../components/Icon.svelte';
   import { untrack } from 'svelte';
   import EmptyState from '../components/EmptyState.svelte';
+  import SignInPrompt from '../components/SignInPrompt.svelte';
   import { coverUrl, findInLibrary } from '../content/library';
   import { loadGlobalRanking } from '../data/ranking';
   import { playGroupKey } from '../domain/groups';
@@ -9,6 +10,9 @@
   import { formatDecimal } from '../domain/text';
   import { deal } from '../motion';
   import { app } from '../stores/app.svelte';
+
+  /** Shown inside Partidas, which already has the title and asks to sign in. */
+  let { embedded = false }: { embedded?: boolean } = $props();
 
   type View = 'mine' | 'group' | 'global';
   const VIEWS: [View, string][] = [['mine', 'Mis notas'], ['group', 'Por grupo'], ['global', 'Global']];
@@ -51,13 +55,15 @@
     : 'Todavía no hay juegos valorados por 3 personas o más.');
 </script>
 
-<section class="panel active">
-  <div class="sectionhead">
-    <div><h2>Ranking</h2><p>Los juegos mejor valorados: los tuyos, los de cada grupo y los de toda la comunidad.</p></div>
-  </div>
+<svelte:element this={embedded ? 'div' : 'section'} class={embedded ? 'ranking-embedded' : 'panel active'}>
+  {#if !embedded}
+    <div class="sectionhead">
+      <div><h2>Ranking</h2><p>Los juegos mejor valorados: los tuyos, los de cada grupo y los de toda la comunidad.</p></div>
+    </div>
+  {/if}
 
   {#if !app.user}
-    <div class="empty">Inicia sesión para ver los rankings de tus partidas.</div>
+    <SignInPrompt text="Entra para ver los rankings de tus partidas." />
   {:else}
     <div class="ranking-views" role="group" aria-label="Qué ranking ver">
       {#each VIEWS as [value, label] (value)}
@@ -96,4 +102,4 @@
       <EmptyState>{empty}</EmptyState>
     {/if}
   {/if}
-</section>
+</svelte:element>

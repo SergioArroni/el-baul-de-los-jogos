@@ -2,6 +2,7 @@
   import Icon from '../components/Icon.svelte';
   import MeepleToken from '../components/MeepleToken.svelte';
   import EmptyState from '../components/EmptyState.svelte';
+  import SignInPrompt from '../components/SignInPrompt.svelte';
   import CatalogSuggest from '../components/CatalogSuggest.svelte';
   import Modal from '../components/Modal.svelte';
   import { deleteProposal, proposeGame, setMeeple } from '../data/wishlist';
@@ -91,13 +92,13 @@
 <section class="panel active">
   <div class="sectionhead">
     <div><h2>Próximos juegos</h2><p>Proponed juegos y poned vuestros meeples en los que más os apetecen: cada uno tiene {MEEPLES}. El que más junte, al carrito.</p></div>
-    <button class="btn" onclick={startProposal}>＋ Proponer juego</button>
+    {#if app.user}<button class="btn" onclick={startProposal}>＋ Proponer juego</button>{/if}
   </div>
   {#if app.user}<p class="meeple-left"><span class="meeples">{#each Array.from({ length: MEEPLES }) as _, i (i)}<span class="meeple" class:used={i >= left}></span>{/each}</span> Te {left === 1 ? 'queda' : 'quedan'} {left} {left === 1 ? 'meeple' : 'meeples'}</p>{/if}
-  <p class="notice" role="status">{app.user ? status : 'Inicia sesión para ver y proponer compras compartidas.'}</p>
+  <p class="notice" role="status">{app.user ? status : ''}</p>
   <div class="grid">
     {#if !app.user}
-      <div class="empty" style="grid-column:1/-1">Inicia sesión para compartir propuestas de compra.</div>
+      <div style="grid-column:1/-1"><SignInPrompt text="Entra para proponer juegos con tus amigos y votar cuál compráis." /></div>
     {:else}
       {#each ranked as { game, voters } (game.id)}
         {@const voted = voters.includes(app.user.id)}

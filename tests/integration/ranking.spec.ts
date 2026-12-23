@@ -17,7 +17,8 @@ test.beforeAll(() => {
 
 test('my ratings rank my games, and the global ranking only shows games rated by 3 people', async ({ browser }) => {
   const page = await openAs(browser, 'a');
-  await go(page, 'Ranking');
+  await go(page, 'Partidas');
+  await page.getByRole('group', { name: 'Qué ver' }).getByRole('button', { name: 'Ranking' }).click();
   const rows = page.locator('.ranking-row');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Azul');

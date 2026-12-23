@@ -86,11 +86,12 @@
           {/if}
         </div>
       {/if}
+      <!-- Out of the way of the main buttons, so it isn't pressed by mistake (it still asks first). -->
+      {#if !readonly && ondelete}<button type="button" class="linkbutton danger-link" onclick={() => ondelete(current ?? game)}>Quitar de mi colección</button>{/if}
     </div>
     {#if !readonly}
       <div class="formactions">
-        {#if ondelete}<button type="button" class="btn ghost" onclick={() => ondelete(current ?? game)}>Eliminar</button>{/if}
-        {#if onedit}<button type="button" class="btn secondary" onclick={() => onedit(current ?? game)}>Editar</button>{/if}
+        {#if onedit}<button type="button" class="btn {canPlay && onplay ? 'secondary' : ''}" onclick={() => onedit(current ?? game)}>Editar</button>{/if}
         {#if canPlay && onplay}<button type="button" class="btn" onclick={() => onplay(current ?? game)}>Registrar partida</button>{/if}
       </div>
     {/if}

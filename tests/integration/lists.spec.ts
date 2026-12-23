@@ -50,7 +50,7 @@ test('once both added each other, their games show up as "Ludoteca de …", read
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('heading', { name: 'Azul' })).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Editar' })).toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: 'Eliminar' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Quitar de mi colección' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   // The recommender chooses among both lists.

@@ -13,7 +13,6 @@
   import PlayForm from './sections/PlayForm.svelte';
   import Plays from './sections/Plays.svelte';
   import Profile from './sections/Profile.svelte';
-  import Ranking from './sections/Ranking.svelte';
   import Recommend from './sections/Recommend.svelte';
   import Wishlist from './sections/Wishlist.svelte';
   import JoginoBuddy from './mascot/JoginoBuddy.svelte';
@@ -42,6 +41,11 @@
     else return false;
     return true;
   });
+
+  // On phones his shelf sits right on the tab bar, low in the corner, so he covers less of the page.
+  const narrow = matchMedia('(max-width: 640px)');
+  let phone = $state(narrow.matches);
+  narrow.addEventListener('change', event => (phone = event.matches));
 
   // On phones the tab bar sits at the bottom: Jogiño's floor is on top of it.
   function tabBarHeight(): number {
@@ -78,8 +82,6 @@
       <Recommend onedit={id => (editGameId = id)} onplay={game => (playDialog = { open: true, game })} />
     {:else if app.tab === 'plays'}
       <Plays onplay={({ play, group }) => (playDialog = { open: true, play, group })} />
-    {:else if app.tab === 'ranking'}
-      <Ranking />
     {:else if app.tab === 'groups'}
       {#if app.personView}<PersonProfile userId={app.personView} />{:else}<Community />{/if}
     {:else if app.tab === 'newGames'}
@@ -104,6 +106,6 @@
     action={{ label: 'Cómo conectarlo', onclick: openConnect }}
     canHide
     floorGap={tabBarHeight}
-    shelf={40}
+    shelf={phone ? 10 : 40}
   />
 {/if}

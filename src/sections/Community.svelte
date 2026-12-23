@@ -115,7 +115,7 @@
         </div>
       {/if}
     {:else}
-      <p class="notice">Inicia sesión para buscar personas y ver sus perfiles.</p>
+      <p class="notice">Para buscar personas y ver sus perfiles, <a href="login.html">entra o crea una cuenta</a>.</p>
     {/if}
   </section>
 

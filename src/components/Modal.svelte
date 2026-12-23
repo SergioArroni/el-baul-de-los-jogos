@@ -5,6 +5,8 @@
   function lockScroll(lock: boolean) {
     openCount += lock ? 1 : -1;
     const root = document.documentElement;
+    // Lets things floating over the page (Jogiño) step aside while a dialog is open.
+    root.classList.toggle('has-modal', openCount > 0);
     if (openCount === 1 && lock) {
       // Keep the room the scrollbar took, so the page doesn't jump sideways.
       root.style.paddingRight = `${innerWidth - root.clientWidth}px`;

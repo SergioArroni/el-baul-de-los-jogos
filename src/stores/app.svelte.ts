@@ -25,7 +25,7 @@ const OFFLINE = 'Sin conexión · los cambios no se guardarán';
 /** A save failed for lack of connection: it's kept on this device and sent when the connection is back. */
 const SAVE_PENDING = 'Sin conexión · se guardará al volver';
 
-export type Tab = 'catalog' | 'recommend' | 'plays' | 'ranking' | 'groups' | 'newGames' | 'places' | 'profile' | 'backup';
+export type Tab = 'catalog' | 'recommend' | 'plays' | 'groups' | 'newGames' | 'places' | 'profile' | 'backup';
 
 /**
  * Single source of truth for the screens. Components read these fields and call

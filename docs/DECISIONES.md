@@ -235,3 +235,11 @@ Cuando una decisión cambie, no se borra: se marca como **Sustituida** y se aña
 - **Decisión:** unos 1.000 juegos conocidos sacados de Wikidata (licencia CC0) con `scripts/catalog-wikidata.py`, guardados en `src/content/catalog.json` y cargados solo al escribir un nombre. «Conocido» significa cuántas Wikipedias tienen artículo del juego: no existe un ranking de popularidad en datos abiertos. Lo que Wikidata no sabe se deja vacío (567 tienen jugadores, 214 duración; la dureza y los estilos son datos de BGG).
 - **Alternativas:** escribir la lista de memoria (datos inventados); esperar al token (bloquea la función).
 - **Consecuencias:** cuando haya token, BGG completa la ficha del juego elegido. Las carátulas dibujadas van por tandas: la primera son 50 (`scripts/covers/catalog.mjs`); el resto usa la ilustración automática.
+
+## 30. Mi baúl como pestaña principal, y una interfaz más corta
+**Estado:** Aceptada, en `dev`.
+
+- **Contexto:** la pestaña «Catálogo» y la pantalla «Mi baúl» enseñaban los mismos juegos de dos maneras; en el móvil la barra de abajo tenía 6 pestañas con nombres en dos líneas y las estanterías quedaban a dos pantallas de distancia.
+- **Decisión:** la primera pestaña es «Mi baúl»: abre las estanterías y tiene un cambio a «Portadas» (la vista con filtros), que el dispositivo recuerda. El Ranking pasa dentro de Partidas (sale de las notas de las partidas), y quedan 5 pestañas. «Qué jugamos» es un solo formulario con dos respuestas: «Encontrar juegos» y «Tirar el dado». El formulario de juego pliega estilos, dureza, duración y notas en «Más detalles». En la ficha, quitar un juego es un enlace al final y no un botón junto a «Editar». Las pantallas que necesitan cuenta tienen el botón para entrar ahí mismo. Jogiño se aparta al hacer scroll y cuando hay una ficha abierta. El lema pasa a ser «¿A qué jugamos hoy?».
+- **Alternativas:** dejar las dos pestañas (más pestañas en el móvil); quitar la vista de portadas (se perdían los filtros).
+- **Consecuencias:** las búsquedas y filtros siempre muestran portadas, también desde las estanterías.

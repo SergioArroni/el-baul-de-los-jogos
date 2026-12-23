@@ -14,7 +14,9 @@
   import { deal } from '../motion';
   import { app } from '../stores/app.svelte';
   import GameDetail from './GameDetail.svelte';
-  import RandomGame from './RandomGame.svelte';
+  import { drawGame, randomCandidates } from '../domain/random';
+  import { gsap, prefersReducedMotion } from '../motion';
+  import { tick } from 'svelte';
 
   let { onedit, onplay }: { onedit: (gameId: string) => void; onplay: (game: string) => void } = $props();
 
@@ -29,6 +31,10 @@
   let duration = $state(0);
   let place = $state('');
   let results = $state<{ list: Recommendation[]; players: number; group?: Group } | null>(null);
+  // One form, two answers: thought-out suggestions, or the dice among the games that fit.
+  let answer = $state<'reco' | 'dice' | null>(null);
+  let picked = $state<Game | null>(null);
+  let stage = $state<HTMLElement>();
 
   const group = $derived(app.groups.find(g => g.id === groupId));
   const members = $derived(group ? groupMembers(group, app.friends) : []);
@@ -58,13 +64,33 @@
     // With a group, what its members have; without one, your games and those of every friend who shares.
     const available = group ? poolGames(app.games, app.friendLists.filter(list => members.some(member => member.userId === list.userId))) : app.pool;
     results = { list: recommend(available, { players: count, group, groupGames, mood, weight, duration, place, taste, today: localToday(), crowd: crowdPicks }), players: count, group };
+    answer = 'reco';
+  }
+
+  // The dice draws among the games that fit the people, the place, the time and the plan.
+  const deck = $derived(randomCandidates(app.pool, { place, players: Number(players) || 0, maxMinutes: Number(duration) || 0 })
+    .filter(game => !mood || game.types.includes(mood)));
+  // Like a shuffled deck: no repeats until every game that fits has come out.
+  const seen = new Set<string>();
+  $effect(() => {
+    void deck;
+    seen.clear();
+  });
+
+  async function roll() {
+    picked = drawGame(deck, seen);
+    answer = 'dice';
+    await tick();
+    const card = stage?.querySelector('.cover');
+    if (card && !prefersReducedMotion()) {
+      gsap.fromTo(card, { rotationY: 100, scale: 0.8, transformPerspective: 900 }, { rotationY: 0, scale: 1, duration: 0.6, ease: 'back.out(1.6)', clearProps: 'transform' });
+    }
   }
 </script>
 
 <section class="panel active">
-  <div class="sectionhead"><div><h2>¿Qué jugamos?</h2><p>Indica cuántos sois y qué os apetece; te sugeriré juegos de tu colección.</p></div></div>
-  <RandomGame onopen={game => (detail = game)} />
-  <div class="card" style="margin-top:15px">
+  <div class="sectionhead"><div><h2>¿Qué jugamos?</h2><p>Dime cuántos sois y qué os apetece: te sugiero juegos o, si no os decidís, que decida el dado.</p></div></div>
+  <div class="card">
     <div class="formgrid">
       <div class="field"><label for="recPlayers">¿Cuántas personas?</label><input id="recPlayers" type="number" min="1" max="30" bind:value={players} /></div>
       <div class="field">
@@ -91,7 +117,7 @@
       <div class="field">
         <label for="recDuration">Duración preferida</label>
         <select id="recDuration" bind:value={duration}>
-          <option value={0}>Cualquiera</option><option value={30}>Hasta 30 min</option><option value={60}>Hasta 1 hora</option><option value={120}>Hasta 2 horas</option>
+          <option value={0}>Cualquiera</option><option value={30}>Hasta 30 min</option><option value={45}>Hasta 45 min</option><option value={60}>Hasta 1 hora</option><option value={90}>Hasta hora y media</option><option value={120}>Hasta 2 horas</option>
         </select>
       </div>
       <div class="field">
@@ -102,10 +128,22 @@
         </select>
       </div>
     </div>
-    <div class="formactions"><button class="btn" onclick={find}>Encontrar juegos</button></div>
+    <div class="formactions reco-actions">
+      <small>{deck.length} {deck.length === 1 ? 'juego encaja' : 'juegos encajan'}</small>
+      <button class="btn secondary" type="button" onclick={roll} disabled={!deck.length}><Icon name="dice" /> {answer === 'dice' && picked ? 'Otro' : 'Tirar el dado'}</button>
+      <button class="btn" type="button" onclick={find}>Encontrar juegos</button>
+    </div>
   </div>
 
-  {#if results}
+  {#if answer === 'dice'}
+    <div class="reco">
+      <h3>El dado dice…</h3>
+      <div class="random-stage" bind:this={stage}>
+        {#if picked}{#key picked.id}<div class="random-pick"><GameCover game={picked} onopen={g => (detail = g)} /></div>{/key}{/if}
+      </div>
+      {#if !picked}<EmptyState>No hay juegos que encajen. Prueba con otro lugar o con más tiempo.</EmptyState>{/if}
+    </div>
+  {:else if answer === 'reco' && results}
     {#if results.list.length}
       <div class="reco">
         <h3>Mis sugerencias{results.players ? ` para ${results.players} ${results.players === 1 ? 'persona' : 'personas'}` : ''}{results.group ? ' · ' + results.group.name : ''}</h3>

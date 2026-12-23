@@ -7,7 +7,6 @@
     ['catalog', '▦', 'Mi baúl'],
     ['recommend', '✦', 'Qué jugamos'],
     ['plays', '⚑', 'Partidas'],
-    ['ranking', '♛', 'Ranking'],
     ['groups', '♧', 'Comunidad'],
     ['newGames', '＋', 'Por comprar'],
   ];

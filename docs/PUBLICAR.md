@@ -16,9 +16,9 @@ Marca cada punto antes de pasar al siguiente bloque.
 Ojo: usa la **base de datos real**. Lo que crees aquí es de verdad; bórralo al acabar.
 
 - [ ] Entrar con **correo** y con **apodo**.
-- [ ] **Catálogo:** se ven las estanterías y las portadas; los chips y la búsqueda filtran; la ficha se abre; añadir, editar y eliminar un juego de prueba.
+- [ ] **Mi baúl:** abre en las estanterías y cambia a «Portadas»; los chips y la búsqueda filtran (una errata encuentra lo más parecido); la ficha se abre; añadir, editar y quitar un juego de prueba.
 - [ ] **Lugares:** añadir uno de prueba.
-- [ ] **Qué jugamos:** al elegir un grupo pone el número de personas y salen sugerencias.
+- [ ] **Qué jugamos:** al elegir un grupo pone el número de personas y salen sugerencias; «Tirar el dado» saca un juego que encaja.
 - [ ] **Partidas:** registrar una partida en un grupo con puntos, ganador y tu nota; editarla; borrarla.
 - [ ] **Comunidad:** añadir un amigo por apodo; invitar a alguien nuevo (sale el enlace); compartir un grupo; si alguien te ha añadido, sale el aviso.
 - [ ] **Por comprar:** dar y quitar un catán.

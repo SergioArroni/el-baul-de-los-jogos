@@ -23,6 +23,9 @@
   let handAdded: string[] = [];
   const rules = $derived(hasRules(form.name.trim()));
   const extras = $derived(knownExpansions(form.name.trim()));
+  /** Styles, weight, time and notes fold away: the catalog usually fills them, and they're optional. */
+  let more = $state(false);
+  const moreSummary = $derived([form.types.trim(), form.duration && `${form.duration} min`, form.weight && `dureza ${form.weight}`].filter(Boolean).join(' · '));
 
   // Typing an expansion of a game you already have: it can go inside that game instead.
   const inside = $derived.by(() => {
@@ -52,6 +55,7 @@
 
   function reset() {
     status = '';
+    more = !!game;
     bggId = game?.bggId;
     const views = game ? expansionsOf(game) : [];
     owned = views.filter(view => view.slug && view.owned).map(view => view.name);
@@ -93,7 +97,7 @@
 <Modal {open} title={game ? 'Editar juego' : 'Añadir juego'} {onclose}>
   <form onsubmit={submit}>
     <div class="formgrid">
-      <div class="field"><label for="gName">Nombre *</label><input id="gName" required maxlength="100" autocomplete="off" bind:value={form.name} /><CatalogSuggest query={form.name} onpick={fill} />
+      <div class="field"><label for="gName">Nombre *</label><input id="gName" required maxlength="100" autocomplete="off" placeholder="Escribe y elige de la lista" bind:value={form.name} /><CatalogSuggest query={form.name} onpick={fill} />
         {#if rules || extras.length}
           <div class="known-info">
             {#if rules}<p class="details">Tiene explicación de cómo se juega: la verás en su ficha.</p>{/if}
@@ -110,15 +114,6 @@
         {/if}
       </div>
       <div class="field"><label for="gPlayers">Jugadores (mín.–máx.)</label><input id="gPlayers" placeholder="Ej. 2–6" bind:value={form.players} /></div>
-      <div class="field"><label for="gTypes">Estilos (separados por comas)</label><input id="gTypes" placeholder="Fiesta, Cartas, Humor" bind:value={form.types} /></div>
-      <div class="field">
-        <label for="gWeight">Dureza (1–5)</label>
-        <select id="gWeight" bind:value={form.weight}>
-          <option value="">Sin indicar</option>
-          {#each ['Muy ligero', 'Ligero', 'Medio', 'Duro', 'Muy duro'] as label, i (label)}<option value={String(i + 1)}>{i + 1} · {label}</option>{/each}
-        </select>
-      </div>
-      <div class="field"><label for="gDuration">Duración en minutos</label><input id="gDuration" type="number" min="1" max="600" placeholder="Ej. 30" bind:value={form.duration} /></div>
       <div class="field full">
         <span class="field-label">Lugares (puede estar en varios)</span>
         <div class="friend-picker" role="group" aria-label="Lugares donde está el juego">
@@ -129,8 +124,22 @@
           {/each}
         </div>
       </div>
-      <div class="field full"><label for="gNotes">Notas / expansiones / grupo ideal</label><textarea id="gNotes" placeholder="Ej. expansión de…, ideal para…" bind:value={form.notes}></textarea></div>
     </div>
+    <details class="more-details" bind:open={more}>
+      <summary>Más detalles <small>{moreSummary || 'estilos, dureza, duración y notas'}</small></summary>
+      <div class="formgrid">
+        <div class="field"><label for="gTypes">Estilos (separados por comas)</label><input id="gTypes" placeholder="Fiesta, Cartas, Humor" bind:value={form.types} /></div>
+        <div class="field">
+          <label for="gWeight">Dureza (1–5)</label>
+          <select id="gWeight" bind:value={form.weight}>
+            <option value="">Sin indicar</option>
+            {#each ['Muy ligero', 'Ligero', 'Medio', 'Duro', 'Muy duro'] as label, i (label)}<option value={String(i + 1)}>{i + 1} · {label}</option>{/each}
+          </select>
+        </div>
+        <div class="field"><label for="gDuration">Duración en minutos</label><input id="gDuration" type="number" min="1" max="600" placeholder="Ej. 30" bind:value={form.duration} /></div>
+        <div class="field full"><label for="gNotes">Notas / expansiones / grupo ideal</label><textarea id="gNotes" placeholder="Ej. expansión de…, ideal para…" bind:value={form.notes}></textarea></div>
+      </div>
+    </details>
     <p class="notice" role="status">{status}</p>
     <div class="formactions"><button type="button" class="btn ghost" onclick={onclose}>Cancelar</button><button class="btn" type="submit">Guardar juego</button></div>
   </form>

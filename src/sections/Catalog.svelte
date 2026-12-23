@@ -94,14 +94,12 @@
 
 <section class="panel active">
   <div class="sectionhead">
-    <div><h1>Mi baúl</h1><p>Tus juegos donde los guardas, o en portadas para buscar por nombre, estilo, jugadores o lugar.</p></div>
+    <div><h1>Mi baúl</h1><p>Tus juegos donde los guardas. En «Portadas» puedes filtrar por estilo, jugadores o lugar.</p></div>
     <button class="btn" onclick={() => (editing = { open: true })}><span aria-hidden="true">＋</span> Añadir juego</button>
   </div>
 
   <div class="overview">
     <div class="overview-item"><strong>{app.games.length}</strong><span>juegos</span></div>
-    <span class="overview-divider"></span>
-    <div class="overview-item"><strong>{app.groups.length}</strong><span>grupos</span></div>
     <span class="overview-divider"></span>
     <div class="overview-item"><strong>{app.places.length}</strong><span>lugares</span></div>
     {#if app.friendLists.length}
@@ -144,8 +142,9 @@
   {/if}
 
   {#if merges.length && !filtering}
-    <div class="card merge-offer">
-      <h2><Icon name="layers" /> Expansiones guardadas como juego aparte</h2>
+    <!-- Folded to one line: it's a tidy-up, not what you came to Mi baúl for. -->
+    <details class="card merge-offer">
+      <summary><Icon name="layers" /> {merges.length === 1 ? '1 expansión guardada' : merges.length + ' expansiones guardadas'} como juego aparte <span class="merge-open">Revisar</span></summary>
       <p>Ahora las expansiones van dentro de su juego. Puedes moverlas, con sus partidas:</p>
       <ul>
         {#each merges as candidate (candidate.expansion.id)}
@@ -155,7 +154,7 @@
           </li>
         {/each}
       </ul>
-    </div>
+    </details>
   {/if}
   {#if mergeStatus}<p class="notice" role="status">{mergeStatus}</p>{/if}
 

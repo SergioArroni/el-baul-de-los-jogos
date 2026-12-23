@@ -18,7 +18,7 @@ test('two devices editing at once keep each other’s changes', async ({ browser
   // Device 2 deletes a game and adds another…
   await second.getByLabel('Buscar en la colección').fill('trio');
   await second.locator('.cover-grid .cover').first().click();
-  await second.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
+  await second.getByRole('dialog').getByRole('button', { name: 'Quitar de mi colección' }).click();
   await second.getByRole('dialog', { name: '¿Eliminar «Trio»?' }).getByRole('button', { name: 'Eliminar' }).click();
   await waitSynced(second);
   await second.getByRole('button', { name: 'Añadir juego' }).click();

@@ -61,6 +61,7 @@ test('a game can be added, edited and deleted from its sheet', async ({ page }) 
   await expect(page.getByText('Ya hay un juego con ese nombre en tu colección.')).toBeVisible();
   await page.getByLabel('Nombre *').fill('Azul');
   await page.getByLabel('Jugadores (mín.–máx.)').fill('2–4');
+  await page.getByText('Más detalles').click();
   await page.getByLabel('Estilos (separados por comas)').fill('Abstracto, Familiar');
   await page.getByRole('button', { name: 'Guardar juego' }).click();
   await expect(covers(page)).toHaveCount(43);
@@ -75,12 +76,12 @@ test('a game can be added, edited and deleted from its sheet', async ({ page }) 
   await expect(covers(page).first()).toContainText('45′');
 
   await covers(page).first().click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quitar de mi colección' }).click();
   const confirm = page.getByRole('dialog', { name: '¿Eliminar «Azul»?' });
   await confirm.getByRole('button', { name: 'Cancelar' }).click();
   await expect(covers(page)).toHaveCount(1);
   await covers(page).first().click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quitar de mi colección' }).click();
   await page.getByRole('dialog', { name: '¿Eliminar «Azul»?' }).getByRole('button', { name: 'Eliminar' }).click();
   await expect(page.getByText('No hay juegos con esos filtros.')).toBeVisible();
 });
@@ -186,7 +187,7 @@ test('a game can be in several places at once', async ({ page }) => {
 
 test('the dice picks a random game that fits, without repeating', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button', { name: /Qué jugamos/ }).click();
-  await page.getByLabel('¿Dónde estáis?').selectOption('Casa Sergio');
+  await page.getByLabel('¿Dónde vais a jugar?').selectOption('Casa Sergio');
   await page.getByRole('button', { name: 'Tirar el dado' }).click();
   const first = await page.locator('.random-pick .cover-title').innerText();
   await page.getByRole('button', { name: 'Otro' }).click();
@@ -239,6 +240,7 @@ test('expansions saved as games move inside their base game, and show in colour 
   const offer = page.locator('.merge-offer');
   await expect(offer).toContainText('Scythe: El auge de Fenris');
   await expect(offer).toContainText('Dominion: Terramar');
+  await offer.getByText('Revisar').click();
   await offer.locator('li', { hasText: 'Scythe: El auge de Fenris' }).getByRole('button', { name: 'Meterla dentro' }).click();
   await page.locator('.confirm-dialog').getByRole('button', { name: 'Meterla dentro' }).click();
   await expect(offer).not.toContainText('Scythe: El auge de Fenris');
@@ -288,7 +290,7 @@ test('the random game opens its sheet, where it can be read but not deleted by m
   const sheet = page.locator('.detail-dialog');
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Editar' })).toBeVisible();
-  await expect(sheet.getByRole('button', { name: 'Eliminar' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Quitar de mi colección' })).toHaveCount(0);
 });
 
 test('a group needs a real name, and only one with each name', async ({ page }) => {

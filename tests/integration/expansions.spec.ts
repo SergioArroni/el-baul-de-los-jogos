@@ -18,6 +18,7 @@ test.beforeAll(() => {
 test('moving an expansion inside its game also moves your plays of it', async ({ browser }) => {
   const page = await openAs(browser, 'a');
   const offer = page.locator('.merge-offer');
+  await offer.getByText('Revisar').click();
   await offer.getByRole('button', { name: 'Meterla dentro' }).click();
   await page.locator('.confirm-dialog').getByRole('button', { name: 'Meterla dentro' }).click();
   await expect(offer).toBeHidden();

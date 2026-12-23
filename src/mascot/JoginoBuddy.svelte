@@ -41,6 +41,8 @@
   let pose = $state<JoginoPose>('idle');
   let look = $state({ x: 0.2, y: 0.25 });
   let open = $state(false);
+  /** Faded out of the way while the page scrolls under him, so he never hides what you're reading. */
+  let tucked = $state(false);
   let button: HTMLButtonElement;
   let bubble = $state<HTMLDivElement>();
 
@@ -292,13 +294,26 @@
       if (!open) return;
       if (event instanceof KeyboardEvent ? event.key === 'Escape' : !bubble?.contains(event.target as Node) && !button.contains(event.target as Node)) open = false;
     };
+    // The tab bar under him may not be laid out yet on the first frame: measure again once it is.
+    const settle = setTimeout(resize, 400);
+    let untuck: ReturnType<typeof setTimeout> | undefined;
+    const scrolled = () => {
+      if (mode !== 'home' || open) return;
+      tucked = true;
+      clearTimeout(untuck);
+      untuck = setTimeout(() => (tucked = false), 900);
+    };
     addEventListener('pointermove', followPointer, { passive: true });
+    addEventListener('scroll', scrolled, { passive: true });
     addEventListener('resize', resize);
     addEventListener('pointerdown', close);
     addEventListener('keydown', close);
     if (!reduced) wake();
     return () => {
       clearTimeout(dropIn);
+      clearTimeout(untuck);
+      clearTimeout(settle);
+      removeEventListener('scroll', scrolled);
       standUp?.kill();
       ladderTween?.kill();
       gsap.ticker.remove(tick);
@@ -312,7 +327,7 @@
 </script>
 
 <!-- His shelf in the corner: home, and where the chat bubble opens. -->
-<div class="jogino-shelf" aria-hidden="true" style:transform="translate({home().x - 8}px, {home().y + H - 6}px)"></div>
+<div class="jogino-shelf" class:tucked aria-hidden="true" style:transform="translate({home().x - 8}px, {home().y + H - 6}px)"></div>
 {#if ladder > 0}
   <div class="jogino-ladder" aria-hidden="true" style:height="{ladder}px" style:transform="translate({home().x + W / 2 - 13}px, {floor() + H - 4 - ladder}px)"></div>
 {/if}
@@ -321,6 +336,7 @@
   bind:this={button}
   class="jogino-buddy"
   class:held={mode === 'held'}
+  class:tucked
   data-mode={mode}
   type="button"
   aria-label="Jogiño: conectar Claude o ChatGPT"
@@ -380,6 +396,9 @@
     filter: drop-shadow(0 6px 8px #10201833);
   }
   .jogino-buddy.held { cursor: grabbing; }
+  .jogino-buddy, .jogino-shelf { transition: opacity .25s; }
+  .tucked { opacity: .12; pointer-events: none; }
+  :global(html.has-modal) .jogino-buddy, :global(html.has-modal) .jogino-shelf { opacity: 0; pointer-events: none; }
   :global(.jogino-spark) { position: fixed; z-index: 29; top: -7px; left: -7px; pointer-events: none; }
   :global(.jogino-spark svg) { display: block; overflow: visible; }
   .jogino-shelf {

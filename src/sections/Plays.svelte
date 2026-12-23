@@ -10,10 +10,14 @@
   import { formatDate, formatDecimal, nameKey } from '../domain/text';
   import type { Play } from '../domain/types';
   import { app } from '../stores/app.svelte';
+  import SignInPrompt from '../components/SignInPrompt.svelte';
+  import Ranking from './Ranking.svelte';
 
   let { onplay }: { onplay: (options: { play?: Play; group?: string }) => void } = $props();
 
   let status = $state('');
+  // The ranking lives here too: it is made of the notes given to these plays.
+  let part = $state<'partidas' | 'ranking'>('partidas');
 
   /** One entry per group: the user's groups plus any group seen in plays (e.g. a play you were invited to). */
   const entries = $derived.by(() => {
@@ -56,15 +60,22 @@
 
 <section class="panel active">
   <div class="sectionhead">
-    <div><h2>Partidas</h2><p>Apunta a qué jugáis en cada grupo, quién gana y qué nota le da cada uno.</p></div>
-    {#if app.user && !app.playsMissing}<button class="btn" onclick={() => onplay({ group: app.playView ?? '' })}>＋ Registrar partida</button>{/if}
+    <div><h2>Partidas</h2><p>Apunta a qué jugáis en cada grupo, quién gana y qué nota le da cada uno; el ranking sale de esas notas.</p></div>
+    {#if app.user && !app.playsMissing && part === 'partidas'}<button class="btn" onclick={() => onplay({ group: app.playView ?? '' })}>＋ Registrar partida</button>{/if}
   </div>
   <p class="notice" role="status">{status}</p>
 
   {#if !app.user}
-    <div class="empty">Inicia sesión para registrar partidas.</div>
+    <SignInPrompt text="Entra para apuntar vuestras partidas, quién gana y qué nota le da cada uno." />
   {:else if app.playsMissing}
     <div class="empty">Para activar las partidas, ejecuta <strong>sql/community-plays.sql</strong> en el SQL Editor de Supabase.</div>
+  {:else}
+  <div class="view-switch part-switch" role="group" aria-label="Qué ver">
+    <button type="button" aria-pressed={part === 'partidas'} onclick={() => (part = 'partidas')}><Icon name="dice" /> Partidas</button>
+    <button type="button" aria-pressed={part === 'ranking'} onclick={() => (part = 'ranking')}><Icon name="trophy" /> Ranking</button>
+  </div>
+  {#if part === 'ranking'}
+    <Ranking embedded />
   {:else if !view}
     {#if entries.length}
       <div class="grid">
@@ -147,5 +158,6 @@
     {:else}
       <EmptyState>Todavía no hay partidas en este grupo. Pulsa «Registrar partida» para apuntar la primera.</EmptyState>
     {/if}
+  {/if}
   {/if}
 </section>
