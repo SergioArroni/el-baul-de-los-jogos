@@ -33,3 +33,7 @@ Al terminarla, se borra de aquí.
 - **Expansiones desde BGG:** cuando haya token, completar la lista de expansiones de cualquier juego con las de BGG (`boardgameexpansion`).
 - **Tarjetas dentro del chat (MCP Apps):** que Claude y ChatGPT enseñen las recomendaciones con portadas y Jogiño en la propia conversación, no solo texto.
 - **Color de Jogiño en la cuenta:** hoy se guarda por dispositivo; guardarlo en el perfil (columna nueva) para que salga igual en el móvil y en el ordenador.
+- **Fotos en Cloudflare R2, solo si un día cuesta dinero** (hablado el 2026-12-28; hoy Supabase es gratis):
+  pasar las fotos de «Mi baúl» a R2, que no cobra por descargar ficheros, y dejar el resto en Supabase. Haría falta una función
+  en el servidor que compruebe quién puede ver cada foto (lo que hoy hace el permiso del almacén) y firme las direcciones.
+  Migrar todo a Cloudflare no compensa: se perderían RLS, el login con Google, las funciones SQL y el OAuth del conector.
