@@ -13,7 +13,7 @@ import { isNative } from '../platform/native';
 import { groupKey } from '../domain/groups';
 import { houseOf, keepPlaces, poolGames, type FriendList } from '../domain/lists';
 import { signedOutPage } from '../domain/routes';
-import { withHome } from '../domain/seed';
+import { withHome, withoutPlace } from '../domain/seed';
 import { playStats } from '../domain/stats';
 import { nameKey } from '../domain/text';
 import type {
@@ -354,13 +354,12 @@ class AppStore {
     this.save();
   }
 
-  /** Removes a place and takes it off the games that were there (the games stay). */
+  /** Removes a place; the games that were only there move to your ludoteca (none is left nowhere). */
   deletePlace(id: string): void {
-    const place = this.places.find(p => p.id === id);
-    if (!place) return;
-    this.places = this.places.filter(p => p.id !== id);
-    this.games = this.games.map(game =>
-      game.locations.includes(place.name) ? { ...game, locations: game.locations.filter(name => name !== place.name) } : game);
+    const result = withoutPlace(this.places, this.games, id);
+    if (!result) return;
+    this.places = result.places;
+    this.games = result.games;
     this.save();
   }
 

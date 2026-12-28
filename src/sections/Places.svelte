@@ -3,7 +3,7 @@
   import Modal from '../components/Modal.svelte';
   import { downloadBackup } from '../data/backup-file';
   import { keepPlaces } from '../domain/lists';
-  import { HOME_ID } from '../domain/seed';
+  import { HOME_ID, placeOnly } from '../domain/seed';
   import { nameKey } from '../domain/text';
   import type { Place } from '../domain/types';
   import { app, uid } from '../stores/app.svelte';
@@ -12,6 +12,7 @@
   let open = $state(false);
   let name = $state('');
   let status = $state('');
+  let removed = $state('');
 
   function start() {
     name = '';
@@ -35,14 +36,20 @@
 
   async function remove(place: Place) {
     const count = gamesAt(place);
+    // A game always has to be somewhere: the ones only kept here move to your ludoteca.
+    const only = placeOnly(app.places, app.games, place.id);
+    const also = count - only.count;
     const ok = await askConfirm({
       title: `¿Eliminar «${place.name}»?`,
-      text: count
-        ? `${count === 1 ? 'El juego que está' : `Los ${count} juegos que están`} ahí no se ${count === 1 ? 'borra' : 'borran'}: solo ${count === 1 ? 'deja' : 'dejan'} de estar en este lugar. Las partidas ya jugadas ahí lo conservan.`
-        : 'No hay juegos guardados en este lugar.',
-      confirmLabel: 'Eliminar', danger: true,
+      text: !count ? 'No hay juegos guardados en este lugar.'
+        : [only.count ? `${only.count === 1 ? 'El juego que solo está ahí pasa' : `Los ${only.count} juegos que solo están ahí pasan`} a «${only.to}».` : '',
+          also ? `${also === 1 ? 'El que también está' : `Los ${also} que también están`} en otro sitio se ${also === 1 ? 'queda' : 'quedan'} solo allí.` : '',
+          'No se borra ningún juego, y las partidas jugadas ahí lo conservan.'].filter(Boolean).join(' '),
+      confirmLabel: only.count ? `Eliminar y moverlos` : 'Eliminar', danger: true,
     });
-    if (ok) app.deletePlace(place.id);
+    if (!ok) return;
+    app.deletePlace(place.id);
+    removed = only.count ? `«${place.name}» eliminado. ${only.count === 1 ? '1 juego está' : `${only.count} juegos están`} ahora en «${only.to}».` : `«${place.name}» eliminado.`;
   }
 
   // Each person's list is their own now: the games kept in other people's houses belong in
@@ -75,6 +82,7 @@
     <div><h2>Lugares</h2><p>Organiza tu colección por lugar y añade nuevos sitios cuando quieras.</p></div>
     <button class="btn" onclick={start}>＋ Añadir lugar</button>
   </div>
+  <p class="notice" role="status">{removed}</p>
   <div class="card" style="margin-top:16px;overflow-x:auto">
     <table class="placetable">
       <thead><tr><th>Lugar</th><th>Juegos guardados</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>

@@ -106,12 +106,15 @@ test('places can be added once', async ({ page }) => {
   await expect(page.getByRole('cell', { name: 'Bar Tablero', exact: true })).toBeVisible();
 });
 
-test('a place can be deleted: its games stay, and it does not come back', async ({ page }) => {
+test('a place can be deleted: its games move to another place, and it does not come back', async ({ page }) => {
   await page.getByRole('button', { name: 'Gestionar lugares' }).click();
   await page.getByRole('button', { name: 'Eliminar Casa Sergio' }).click();
   const confirm = page.locator('.confirm-dialog');
-  await expect(confirm).toContainText('no se borran');
-  await confirm.getByRole('button', { name: 'Eliminar' }).click();
+  // A game always has to be somewhere: the ones only kept there move, and it says where.
+  await expect(confirm).toContainText(/solo están? ahí pasan? a «/);
+  await expect(confirm).toContainText('No se borra ningún juego');
+  await confirm.getByRole('button', { name: 'Eliminar y moverlos' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'ahora en «' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Casa Sergio', exact: true })).toHaveCount(0);
   await page.reload();
   await expect(covers(page)).toHaveCount(42);

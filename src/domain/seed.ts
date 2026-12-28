@@ -95,6 +95,16 @@ const automatic = (name: string) => name === 'Mi casa' || name === 'Mi ludoteca'
  * (with its games) when the nickname changes. Null when there is nothing to change.
  */
 export function withHome(places: Place[], games: Game[], nickname?: string | null): { places: Place[]; games: Game[] } | null {
+  const fixed = homeFixed(places, games, nickname);
+  const result = fixed ?? { places, games };
+  // Every game is somewhere: one left without a place goes to your ludoteca.
+  const home = result.places.find(place => place.id === HOME_ID) ?? result.places.find(place => place.name === homeName(nickname));
+  const homeless = home ? result.games.filter(game => !game.locations.length).length : 0;
+  if (!homeless) return fixed;
+  return { places: result.places, games: result.games.map(game => (game.locations.length ? game : { ...game, locations: [home!.name] })) };
+}
+
+function homeFixed(places: Place[], games: Game[], nickname?: string | null): { places: Place[]; games: Game[] } | null {
   const name = homeName(nickname);
   const home = places.find(place => place.id === HOME_ID);
   if (!home) {
@@ -106,4 +116,32 @@ export function withHome(places: Place[], games: Game[], nickname?: string | nul
     places: places.map(place => (place === home ? { ...place, name } : place)),
     games: games.map(game => (game.locations.includes(home.name) ? { ...game, locations: game.locations.map(at => (at === home.name ? name : at)) } : game)),
   };
+}
+
+/**
+ * Removes a place. The games that were only there go to your ludoteca (or, without one, the
+ * first place left), so none is left nowhere. `moved` is how many changed place.
+ */
+export function withoutPlace(places: Place[], games: Game[], id: string): { places: Place[]; games: Game[]; moved: number; to: string } | null {
+  const place = places.find(p => p.id === id);
+  if (!place) return null;
+  const left = places.filter(p => p.id !== id);
+  const to = (left.find(p => p.id === HOME_ID) ?? left[0])?.name ?? '';
+  let moved = 0;
+  const next = games.map(game => {
+    if (!game.locations.includes(place.name)) return game;
+    const locations = game.locations.filter(name => name !== place.name);
+    if (!locations.length && to) {
+      moved++;
+      return { ...game, locations: [to] };
+    }
+    return { ...game, locations };
+  });
+  return { places: left, games: next, moved, to };
+}
+
+/** How many games would be left with no place if this one went, and where they would go. */
+export function placeOnly(places: Place[], games: Game[], id: string): { count: number; to: string } {
+  const result = withoutPlace(places, games, id);
+  return { count: result?.moved ?? 0, to: result?.to ?? '' };
 }

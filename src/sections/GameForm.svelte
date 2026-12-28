@@ -85,6 +85,8 @@
       ...(game?.photos ? { photos: game.photos } : {}),
     };
     if (!saved.name) return void (status = 'Escribe el nombre del juego.');
+    // Every game is somewhere (at least in your own ludoteca).
+    if (!saved.locations.length && placeNames.length) return void (status = 'Marca al menos un lugar donde está.');
     if (app.games.some(g => g.id !== saved.id && nameKey(g.name) === nameKey(saved.name))) {
       status = 'Ya hay un juego con ese nombre en tu colección.';
       return;

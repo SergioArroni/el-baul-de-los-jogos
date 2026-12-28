@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameArt } from '../../src/domain/art';
-import { arrangeBaul, moveInBaul, shelvesOf, stacksOf } from '../../src/domain/baul';
+import { arrangeBaul, moveInBaul, pileSpot, shelvesOf } from '../../src/domain/baul';
 import { buildShelves, closestGames, filterGames, noFilters, topTypes } from '../../src/domain/catalog';
 import { completeDraft, filledIn, hasRules, knownExpansions, searchKnown } from '../../src/domain/game-info';
 import { groupKey, groupMembers, groupWithMembers, playGroupKey, splitGroupKey } from '../../src/domain/groups';
@@ -10,7 +10,7 @@ import { maxPlayers, playerRange, supports } from '../../src/domain/players';
 import { houseOf, keepPlaces, poolGames } from '../../src/domain/lists';
 import { recommend } from '../../src/domain/recommend';
 import { signedOutPage } from '../../src/domain/routes';
-import { homeName, needsPlaceMigration, normalizeGamePlace, seedGames, withDefaultPlaces, withHome } from '../../src/domain/seed';
+import { homeName, needsPlaceMigration, normalizeGamePlace, placeOnly, seedGames, withDefaultPlaces, withHome, withoutPlace } from '../../src/domain/seed';
 import { median, playStats, realDuration } from '../../src/domain/stats';
 import { diffRows, snapshotOf } from '../../src/domain/sync';
 import { learnTaste, monthsBetween } from '../../src/domain/taste';
@@ -345,6 +345,24 @@ describe('personal lists', () => {
     expect(moved?.games[0].locations).toEqual(['Ludoteca de arroni']);
     expect(withHome([{ id: 'place-home', name: 'El trastero' }], [], 'arroni')).toBeNull();
   });
+
+  it('never leaves a game nowhere: one without a place goes to your ludoteca', () => {
+    const home = { id: 'place-home', name: 'Ludoteca de dios' };
+    const fixed = withHome([home, { id: 'x', name: 'Playa' }], [game({ id: '1', locations: [] }), game({ id: '2', locations: ['Playa'] })], 'dios');
+    expect(fixed?.games.map(g => g.locations)).toEqual([['Ludoteca de dios'], ['Playa']]);
+    expect(withHome([home], [game({ locations: ['Ludoteca de dios'] })], 'dios')).toBeNull();
+  });
+
+  it('deleting a place moves the games only kept there to your ludoteca', () => {
+    const places = [{ id: 'place-home', name: 'Ludoteca de dios' }, { id: 's', name: 'Casa Sergio' }, { id: 'l', name: 'Casa Lu' }];
+    const games = [game({ id: '1', locations: ['Casa Sergio'] }), game({ id: '2', locations: ['Casa Sergio', 'Casa Lu'] }), game({ id: '3', locations: ['Casa Lu'] })];
+    const result = withoutPlace(places, games, 's')!;
+    expect(result.places.map(p => p.name)).toEqual(['Ludoteca de dios', 'Casa Lu']);
+    expect(result.games.map(g => g.locations)).toEqual([['Ludoteca de dios'], ['Casa Lu'], ['Casa Lu']]);
+    expect(placeOnly(places, games, 's')).toEqual({ count: 1, to: 'Ludoteca de dios' });
+    // Without a ludoteca (the demo), they go to the first place left.
+    expect(withoutPlace(places.slice(1), games, 's')!.games[0].locations).toEqual(['Casa Lu']);
+  });
 });
 
 describe('mi baúl', () => {
@@ -449,8 +467,18 @@ describe('moving boxes in Mi baúl', () => {
     expect(moveInBaul(games, 'a', loose, null)).toEqual([expect.not.objectContaining({ shelf: expect.anything() })]);
   });
 
-  it('piles up lying games five at a time', () => {
-    const lying = Array.from({ length: 7 }, (_, i) => game({ id: String(i), shelf: { ...salon, lying: true } }));
-    expect(stacksOf(lying).map(stack => stack.length)).toEqual([5, 2]);
+  it('lays a game down or stands it up as it is dropped', () => {
+    expect(moveInBaul(games, 'a', shelf, null, true).find(g => g.id === 'a')?.shelf).toMatchObject({ name: 'Salón', lying: true });
+    expect(moveInBaul(games, 'b', shelf, 'a', false).find(g => g.id === 'b')?.shelf).not.toHaveProperty('lying');
+    // Only the orientation changes: still a change to save.
+    expect(moveInBaul(games, 'b', shelf, null, false).map(g => g.id)).toEqual(['b']);
+  });
+
+  it('piles up lying games five at a time, from the bottom up', () => {
+    expect(pileSpot(0, 1)).toEqual({ row: 1, column: 1 });
+    expect(pileSpot(0, 3)).toEqual({ row: 3, column: 1 });
+    expect(pileSpot(2, 3)).toEqual({ row: 1, column: 1 });
+    expect(pileSpot(4, 7)).toEqual({ row: 1, column: 1 });
+    expect(pileSpot(5, 7)).toEqual({ row: 5, column: 2 });
   });
 });

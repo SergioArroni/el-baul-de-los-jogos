@@ -33,10 +33,20 @@ export function stacksOf(games: Game[], height = 5): Game[][] {
 }
 
 /**
- * Moves a game into a container, before another game (or at the end), and numbers the row
- * again. Returns only the games that changed. Into "Sin colocar" it just leaves its shelf.
+ * Where the `index`-th of `count` lying boxes goes: piles of at most `height`, filled from
+ * the bottom up, side by side. Rows count from the top, as in a CSS grid.
  */
-export function moveInBaul(games: Game[], id: string, target: BaulContainer, beforeId: string | null): Game[] {
+export function pileSpot(index: number, count: number, height = 5): { row: number; column: number } {
+  const rows = Math.max(1, Math.min(height, count));
+  return { row: rows - (index % height), column: Math.floor(index / height) + 1 };
+}
+
+/**
+ * Moves a game into a container, before another game (or at the end), and numbers the row
+ * again; `lying` stands it up or lays it down (left out: as it was). Returns only the games
+ * that changed. Into "Sin colocar" it just leaves its shelf.
+ */
+export function moveInBaul(games: Game[], id: string, target: BaulContainer, beforeId: string | null, lying?: boolean): Game[] {
   const moving = games.find(game => game.id === id);
   if (!moving) return [];
   if (target.kind === 'loose') {
@@ -48,9 +58,10 @@ export function moveInBaul(games: Game[], id: string, target: BaulContainer, bef
   const at = beforeId ? row.findIndex(game => game.id === beforeId) : -1;
   row.splice(at < 0 ? row.length : at, 0, moving);
   return row.flatMap((game, pos) => {
-    const lying = game.shelf?.lying;
-    const shelf = { name: target.name, kind: target.kind as ShelfKind, pos, ...(lying ? { lying } : {}) };
-    const same = game.shelf && nameKey(game.shelf.name) === nameKey(shelf.name) && game.shelf.kind === shelf.kind && game.shelf.pos === pos;
+    const lies = game.id === id && lying !== undefined ? lying : !!game.shelf?.lying;
+    const shelf = { name: target.name, kind: target.kind as ShelfKind, pos, ...(lies ? { lying: true } : {}) };
+    const same = game.shelf && nameKey(game.shelf.name) === nameKey(shelf.name) && game.shelf.kind === shelf.kind &&
+      game.shelf.pos === pos && !!game.shelf.lying === lies;
     return same ? [] : [{ ...game, shelf }];
   });
 }
